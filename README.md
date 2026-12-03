@@ -9,4 +9,4 @@ AI summaries export.<br>
 You need to connect your own Garmin Personal API（support both internation and CN accounts), and Google AI API (Tier 1 recommended)<br>
 ##Now only support Chinese. <br>
 目前仅支持中文<br>
-[release](https://github.com/evenYiwen/MyHealthApp/releases/download/v1.0/myHealthApp.apk)
+[Download released APK](https://github.com/evenYiwen/MyHealthApp/releases/download/v1.0/myHealthApp.apk)
