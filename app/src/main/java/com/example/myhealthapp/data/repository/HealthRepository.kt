@@ -17,6 +17,7 @@ import com.example.myhealthapp.data.local.UserPreferencesStore
 import com.example.myhealthapp.data.local.UserProfileSettings
 import com.example.myhealthapp.data.local.WeeklyReportDao
 import com.example.myhealthapp.data.local.WeeklyReportEntity
+import com.example.myhealthapp.data.remote.AiProviderProtocol
 import com.example.myhealthapp.data.remote.ChatTurnText
 import com.example.myhealthapp.data.remote.DailyCoachContext
 import com.example.myhealthapp.data.remote.GarminApiClient
@@ -25,6 +26,7 @@ import com.example.myhealthapp.data.remote.GarminServerRegion
 import com.example.myhealthapp.data.remote.GarminTokenCache
 import com.example.myhealthapp.data.remote.GeminiApiClient
 import com.example.myhealthapp.data.remote.MealAnalysisResult
+import com.example.myhealthapp.data.remote.OpenAiCompatibleApiClient
 import com.example.myhealthapp.data.remote.ParsedNutritionLabel
 import com.example.myhealthapp.data.remote.PeriodDailyActivityRecord
 import com.example.myhealthapp.data.remote.PeriodDailyDietRecord
@@ -78,7 +80,8 @@ class HealthRepository(
     private val weeklyReportDao: WeeklyReportDao,
     private val preferencesStore: UserPreferencesStore,
     private val geminiApiClient: GeminiApiClient,
-    private val garminApiClient: GarminApiClient
+    private val garminApiClient: GarminApiClient,
+    private val openAiApiClient: OpenAiCompatibleApiClient = OpenAiCompatibleApiClient()
 ) {
 
     private val isoFormatter = DateTimeFormatter.ISO_LOCAL_DATE
@@ -625,12 +628,23 @@ class HealthRepository(
             mealNamesSummary = foods.map { "${it.name}(${it.calories}kcal)" }
         )
 
-        return geminiApiClient.generateDailyCoachAdvice(
-            apiKey = settings.geminiApiKey,
-            context = context,
-            modelName = settings.geminiModelName,
-            outputLanguage = AppLanguage.resolveEffectiveLanguage()
-        )
+        val outputLanguage = AppLanguage.resolveEffectiveLanguage()
+        val adviceResult = when (settings.aiProviderProtocol) {
+            AiProviderProtocol.GEMINI_NATIVE -> geminiApiClient.generateDailyCoachAdvice(
+                apiKey = settings.geminiApiKey,
+                context = context,
+                modelName = settings.geminiModelName,
+                outputLanguage = outputLanguage
+            )
+            AiProviderProtocol.OPENAI_COMPATIBLE -> openAiApiClient.generateDailyCoachAdvice(
+                baseUrl = settings.openAiBaseUrl,
+                apiKey = settings.openAiApiKey,
+                modelName = settings.openAiModelName,
+                context = context,
+                outputLanguage = outputLanguage
+            )
+        }
+        return adviceResult
             .map { adviceText ->
                 val entity = DailyAdviceEntity(
                     date = date,
@@ -648,25 +662,47 @@ class HealthRepository(
         recentHistory: List<ChatTurnText> = emptyList()
     ): Result<MealAnalysisResult> {
         val settings = preferencesStore.getSettings()
-        return geminiApiClient.analyzeMeal(
-            apiKey = settings.geminiApiKey,
-            userText = userText,
-            imageBase64Jpeg = imageBase64Jpeg,
-            recentHistory = recentHistory,
-            modelName = settings.geminiModelName,
-            outputLanguage = AppLanguage.resolveEffectiveLanguage()
-        )
+        val outputLanguage = AppLanguage.resolveEffectiveLanguage()
+        return when (settings.aiProviderProtocol) {
+            AiProviderProtocol.GEMINI_NATIVE -> geminiApiClient.analyzeMeal(
+                apiKey = settings.geminiApiKey,
+                userText = userText,
+                imageBase64Jpeg = imageBase64Jpeg,
+                recentHistory = recentHistory,
+                modelName = settings.geminiModelName,
+                outputLanguage = outputLanguage
+            )
+            AiProviderProtocol.OPENAI_COMPATIBLE -> openAiApiClient.analyzeMeal(
+                baseUrl = settings.openAiBaseUrl,
+                apiKey = settings.openAiApiKey,
+                modelName = settings.openAiModelName,
+                userText = userText,
+                imageBase64Jpeg = imageBase64Jpeg,
+                recentHistory = recentHistory,
+                outputLanguage = outputLanguage
+            )
+        }
     }
 
     suspend fun analyzeNutritionLabelWithAi(
         imageBase64Jpeg: String
     ): Result<ParsedNutritionLabel> {
         val settings = preferencesStore.getSettings()
-        return geminiApiClient.analyzeNutritionLabel(
-            apiKey = settings.geminiApiKey,
-            imageBase64Jpeg = imageBase64Jpeg,
-            modelName = settings.geminiModelName
-        )
+        val outputLanguage = AppLanguage.resolveEffectiveLanguage()
+        return when (settings.aiProviderProtocol) {
+            AiProviderProtocol.GEMINI_NATIVE -> geminiApiClient.analyzeNutritionLabel(
+                apiKey = settings.geminiApiKey,
+                imageBase64Jpeg = imageBase64Jpeg,
+                modelName = settings.geminiModelName
+            )
+            AiProviderProtocol.OPENAI_COMPATIBLE -> openAiApiClient.analyzeNutritionLabel(
+                baseUrl = settings.openAiBaseUrl,
+                apiKey = settings.openAiApiKey,
+                modelName = settings.openAiModelName,
+                imageBase64Jpeg = imageBase64Jpeg,
+                outputLanguage = outputLanguage
+            )
+        }
     }
 
     // --- AI Period Health & Nutrition Review ---
@@ -844,13 +880,27 @@ class HealthRepository(
             validActivityDayDetails = activityDayRecords
         )
 
-        val resolvedModel = GeminiApiClient.resolveModelId(settings.geminiModelName)
-        return geminiApiClient.generatePeriodHealthReview(
-            apiKey = settings.geminiApiKey,
-            context = context,
-            modelName = resolvedModel,
-            outputLanguage = AppLanguage.resolveEffectiveLanguage()
-        ).map { content ->
+        val outputLanguage = AppLanguage.resolveEffectiveLanguage()
+        val resolvedModel = when (settings.aiProviderProtocol) {
+            AiProviderProtocol.GEMINI_NATIVE -> GeminiApiClient.resolveModelId(settings.geminiModelName)
+            AiProviderProtocol.OPENAI_COMPATIBLE -> settings.activeAiModelDisplayName
+        }
+        val reviewResult = when (settings.aiProviderProtocol) {
+            AiProviderProtocol.GEMINI_NATIVE -> geminiApiClient.generatePeriodHealthReview(
+                apiKey = settings.geminiApiKey,
+                context = context,
+                modelName = resolvedModel,
+                outputLanguage = outputLanguage
+            )
+            AiProviderProtocol.OPENAI_COMPATIBLE -> openAiApiClient.generatePeriodHealthReview(
+                baseUrl = settings.openAiBaseUrl,
+                apiKey = settings.openAiApiKey,
+                modelName = resolvedModel,
+                context = context,
+                outputLanguage = outputLanguage
+            )
+        }
+        return reviewResult.map { content ->
             val entity = WeeklyReportEntity(
                 startDate = startDateIso,
                 endDate = endDateIso,

@@ -91,10 +91,15 @@ import com.example.myhealthapp.data.backup.BackupPayload
 import com.example.myhealthapp.data.local.DEFAULT_GEMINI_MODEL
 import com.example.myhealthapp.data.local.UserProfileSettings
 import com.example.myhealthapp.data.local.WeeklyReportEntity
+import com.example.myhealthapp.data.remote.AiProviderProtocol
+import com.example.myhealthapp.data.remote.DEFAULT_OPENAI_BASE_URL
+import com.example.myhealthapp.data.remote.DEFAULT_OPENAI_MODEL
 import com.example.myhealthapp.data.remote.GarminConnectionDiagnostics
 import com.example.myhealthapp.data.remote.GarminEndpointDebugInfo
 import com.example.myhealthapp.data.remote.GarminServerRegion
 import com.example.myhealthapp.data.remote.GeminiApiClient
+import com.example.myhealthapp.data.remote.OPENAI_PROVIDER_PRESETS
+import com.example.myhealthapp.data.remote.OpenAiCompatibleApiClient
 import com.example.myhealthapp.data.repository.DailyTrendPoint
 import com.example.myhealthapp.ui.components.AiPeriodReviewModuleCard
 import com.example.myhealthapp.ui.components.HealthCard
@@ -188,13 +193,18 @@ fun MeScreen(
     var garminRegion by remember { mutableStateOf(settings.garminRegion) }
     var showGarminKey by remember { mutableStateOf(false) }
 
+    var aiProviderProtocol by remember { mutableStateOf(settings.aiProviderProtocol) }
     var geminiApiKey by remember { mutableStateOf(settings.geminiApiKey) }
     var geminiModelName by remember { mutableStateOf(settings.geminiModelName) }
+    var openAiBaseUrl by remember { mutableStateOf(settings.openAiBaseUrl) }
+    var openAiApiKey by remember { mutableStateOf(settings.openAiApiKey) }
+    var openAiModelName by remember { mutableStateOf(settings.openAiModelName) }
     var showModelDropdown by remember { mutableStateOf(false) }
     var targetCaloriesText by remember { mutableStateOf(settings.targetCalories.toString()) }
     var targetProteinText by remember { mutableStateOf(settings.targetProteinGrams.toString()) }
     var personalNote by remember { mutableStateOf(settings.personalNote) }
     var showGeminiKey by remember { mutableStateOf(false) }
+    var showOpenAiKey by remember { mutableStateOf(false) }
 
     LaunchedEffect(settings.garminApiKey, settings.garminRegion) {
         if (settings.garminApiKey.isNotBlank()) {
@@ -203,10 +213,14 @@ fun MeScreen(
     }
 
     LaunchedEffect(settings) {
+        aiProviderProtocol = settings.aiProviderProtocol
         garminApiKey = settings.garminApiKey
         garminRegion = settings.garminRegion
         geminiApiKey = settings.geminiApiKey
         geminiModelName = settings.geminiModelName
+        openAiBaseUrl = settings.openAiBaseUrl
+        openAiApiKey = settings.openAiApiKey
+        openAiModelName = settings.openAiModelName
         targetCaloriesText = settings.targetCalories.toString()
         targetProteinText = settings.targetProteinGrams.toString()
         personalNote = settings.personalNote
@@ -236,8 +250,8 @@ fun MeScreen(
         item {
             AiPeriodReviewModuleCard(
                 reviewState = periodReviewState,
-                modelName = settings.geminiModelName,
-                hasGeminiKey = settings.geminiApiKey.isNotBlank(),
+                modelName = settings.activeAiModelDisplayName,
+                hasGeminiKey = settings.hasActiveAiConfig,
                 hasGarminKey = settings.garminApiKey.isNotBlank(),
                 targetCalories = settings.targetCalories,
                 onSelectQuickPreset = onSelectPeriodQuickPreset,
@@ -255,7 +269,7 @@ fun MeScreen(
             )
         }
 
-        // 3. Profile & Gemini AI Settings Card
+        // 3. Profile & AI Provider Settings Card
         item {
             HealthCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -267,22 +281,24 @@ fun MeScreen(
                         text = stringResource(R.string.profile_card_title),
                         style = MaterialTheme.typography.titleMedium
                     )
+                    val isConfigured = settings.hasActiveAiConfig
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (settings.geminiApiKey.isNotBlank()) {
+                        color = if (isConfigured) {
                             healthColors.stepsSoftBg
                         } else {
                             healthColors.intakeSoftBg
                         }
                     ) {
                         Text(
-                            text = if (settings.geminiApiKey.isNotBlank()) {
-                                stringResource(R.string.profile_key_saved)
-                            } else {
-                                stringResource(R.string.profile_key_missing)
+                            text = when {
+                                !isConfigured -> stringResource(R.string.profile_key_missing)
+                                settings.aiProviderProtocol == AiProviderProtocol.OPENAI_COMPATIBLE ->
+                                    stringResource(R.string.profile_ai_configured)
+                                else -> stringResource(R.string.profile_key_saved)
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (settings.geminiApiKey.isNotBlank()) {
+                            color = if (isConfigured) {
                                 healthColors.stepsAccent
                             } else {
                                 healthColors.intakeAccent
@@ -294,66 +310,315 @@ fun MeScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                OutlinedTextField(
-                    value = geminiApiKey,
-                    onValueChange = { geminiApiKey = it },
-                    label = { Text(stringResource(R.string.gemini_key_label)) },
-                    placeholder = { Text("AIzaSy...") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Key,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { showGeminiKey = !showGeminiKey }) {
-                            Icon(
-                                imageVector = if (showGeminiKey) {
-                                    Icons.Rounded.VisibilityOff
-                                } else {
-                                    Icons.Rounded.Visibility
-                                },
-                                contentDescription = stringResource(
-                                    if (showGeminiKey) R.string.cd_hide_key else R.string.cd_show_key
-                                )
+                // AI Provider Protocol Selector (Google Gemini Native vs OpenAI-Compatible)
+                Text(
+                    text = stringResource(R.string.ai_provider_protocol_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val protocols = AiProviderProtocol.entries
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    protocols.forEachIndexed { index, protocol ->
+                        val isSelected = aiProviderProtocol == protocol
+                        val label = when (protocol) {
+                            AiProviderProtocol.GEMINI_NATIVE -> stringResource(R.string.ai_provider_gemini_native)
+                            AiProviderProtocol.OPENAI_COMPATIBLE -> stringResource(R.string.ai_provider_openai_compat)
+                        }
+                        SegmentedButton(
+                            selected = isSelected,
+                            onClick = { aiProviderProtocol = protocol },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = protocols.size),
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = healthColors.aiBadgeBg,
+                                activeContentColor = healthColors.aiAccent,
+                                activeBorderColor = healthColors.aiAccent
+                            )
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
                             )
                         }
-                    },
-                    visualTransformation = if (showGeminiKey) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.gemini_key_helper),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    }
+                }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // AI Model Version selector (editable + dropdown + quick preset chips)
-                val defaultPresetLabel = stringResource(R.string.gemini_model_preset_default)
-                val modelPresets = listOf(
-                    "gemini-3.8-flash-lite" to defaultPresetLabel,
-                    "gemini-3.5-flash-lite" to "gemini-3.5-flash-lite",
-                    "gemini-3.8-flash" to "gemini-3.8-flash",
-                    "gemini-3.5-flash" to "gemini-3.5-flash",
-                    "gemini-3.1-flash" to "gemini-3.1-flash",
-                    "gemini-4-hydrogen" to "4 Hydrogen (gemini-4-hydrogen)"
-                )
-                Box(modifier = Modifier.fillMaxWidth()) {
+                if (aiProviderProtocol == AiProviderProtocol.GEMINI_NATIVE) {
                     OutlinedTextField(
-                        value = geminiModelName,
-                        onValueChange = { geminiModelName = it },
-                        label = { Text(stringResource(R.string.gemini_model_label)) },
-                        placeholder = { Text(DEFAULT_GEMINI_MODEL) },
+                        value = geminiApiKey,
+                        onValueChange = { geminiApiKey = it },
+                        label = { Text(stringResource(R.string.gemini_key_label)) },
+                        placeholder = { Text("AIzaSy...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Key,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { showGeminiKey = !showGeminiKey }) {
+                                Icon(
+                                    imageVector = if (showGeminiKey) {
+                                        Icons.Rounded.VisibilityOff
+                                    } else {
+                                        Icons.Rounded.Visibility
+                                    },
+                                    contentDescription = stringResource(
+                                        if (showGeminiKey) R.string.cd_hide_key else R.string.cd_show_key
+                                    )
+                                )
+                            }
+                        },
+                        visualTransformation = if (showGeminiKey) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.gemini_key_helper),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // AI Model Version selector (editable + dropdown + quick preset chips)
+                    val defaultPresetLabel = stringResource(R.string.gemini_model_preset_default)
+                    val modelPresets = listOf(
+                        "gemini-3.8-flash-lite" to defaultPresetLabel,
+                        "gemini-3.5-flash-lite" to "gemini-3.5-flash-lite",
+                        "gemini-3.8-flash" to "gemini-3.8-flash",
+                        "gemini-3.5-flash" to "gemini-3.5-flash",
+                        "gemini-3.1-flash" to "gemini-3.1-flash",
+                        "gemini-4-hydrogen" to "4 Hydrogen (gemini-4-hydrogen)"
+                    )
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = geminiModelName,
+                            onValueChange = { geminiModelName = it },
+                            label = { Text(stringResource(R.string.gemini_model_label)) },
+                            placeholder = { Text(DEFAULT_GEMINI_MODEL) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { showModelDropdown = true }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = stringResource(R.string.cd_select_model)
+                                    )
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        DropdownMenu(
+                            expanded = showModelDropdown,
+                            onDismissRequest = { showModelDropdown = false }
+                        ) {
+                            modelPresets.forEach { (modelId, displayLabel) ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = displayLabel,
+                                            fontWeight = if (GeminiApiClient.resolveModelId(geminiModelName) == modelId) {
+                                                FontWeight.Bold
+                                            } else {
+                                                FontWeight.Normal
+                                            }
+                                        )
+                                    },
+                                    onClick = {
+                                        geminiModelName = modelId
+                                        showModelDropdown = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val resolvedCurrent = GeminiApiClient.resolveModelId(geminiModelName)
+                        val chipLabels = listOf(
+                            "gemini-3.8-flash-lite" to "3.8 Flash-Lite",
+                            "gemini-3.5-flash-lite" to "3.5 Flash-Lite",
+                            "gemini-3.8-flash" to "3.8 Flash",
+                            "gemini-3.5-flash" to "3.5 Flash",
+                            "gemini-3.1-flash" to "3.1 Flash",
+                            "gemini-4-hydrogen" to "4 Hydrogen"
+                        )
+                        chipLabels.forEach { (modelId, shortLabel) ->
+                            FilterChip(
+                                selected = resolvedCurrent == modelId,
+                                onClick = { geminiModelName = modelId },
+                                label = { Text(shortLabel, style = MaterialTheme.typography.labelSmall) },
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.gemini_model_actual_id,
+                            GeminiApiClient.resolveModelId(geminiModelName)
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.openai_compat_subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = stringResource(R.string.openai_presets_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    val presetDefaultModels = remember {
+                        OPENAI_PROVIDER_PRESETS.map { it.defaultModelHint }.toSet()
+                    }
+                    val doubaoLabel = stringResource(R.string.openai_preset_doubao)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        OPENAI_PROVIDER_PRESETS.forEach { preset ->
+                            val presetLabel = when (preset.id) {
+                                "openai" -> "OpenAI"
+                                "grok" -> "Grok"
+                                "claude" -> "Claude"
+                                "deepseek" -> "DeepSeek"
+                                "doubao" -> doubaoLabel
+                                "kimi" -> "Kimi"
+                                else -> preset.id
+                            }
+                            val isPresetSelected = openAiBaseUrl.trim().trimEnd('/')
+                                .equals(preset.baseUrl, ignoreCase = true)
+                            FilterChip(
+                                selected = isPresetSelected,
+                                onClick = {
+                                    openAiBaseUrl = preset.baseUrl
+                                    if (openAiModelName.isBlank() || openAiModelName in presetDefaultModels) {
+                                        openAiModelName = preset.defaultModelHint
+                                    }
+                                },
+                                label = { Text(presetLabel, style = MaterialTheme.typography.labelSmall) },
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = openAiBaseUrl,
+                        onValueChange = { openAiBaseUrl = it },
+                        label = { Text(stringResource(R.string.openai_base_url_label)) },
+                        placeholder = { Text(DEFAULT_OPENAI_BASE_URL) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Public,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    val previewEndpoint = remember(openAiBaseUrl) {
+                        runCatching {
+                            OpenAiCompatibleApiClient.buildChatCompletionsUrl(openAiBaseUrl)
+                        }.getOrElse {
+                            "${openAiBaseUrl.trim().trimEnd('/')}/chat/completions"
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.openai_endpoint_preview, previewEndpoint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = openAiApiKey,
+                        onValueChange = { openAiApiKey = it },
+                        label = { Text(stringResource(R.string.openai_api_key_label)) },
+                        placeholder = { Text("sk-...") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Key,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { showOpenAiKey = !showOpenAiKey }) {
+                                Icon(
+                                    imageVector = if (showOpenAiKey) {
+                                        Icons.Rounded.VisibilityOff
+                                    } else {
+                                        Icons.Rounded.Visibility
+                                    },
+                                    contentDescription = stringResource(
+                                        if (showOpenAiKey) R.string.cd_hide_key else R.string.cd_show_key
+                                    )
+                                )
+                            }
+                        },
+                        visualTransformation = if (showOpenAiKey) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.openai_api_key_helper),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = openAiModelName,
+                        onValueChange = { openAiModelName = it },
+                        label = { Text(stringResource(R.string.openai_model_id_label)) },
+                        placeholder = { Text(stringResource(R.string.openai_model_id_placeholder)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
@@ -361,75 +626,11 @@ fun MeScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                         },
-                        trailingIcon = {
-                            IconButton(onClick = { showModelDropdown = true }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = stringResource(R.string.cd_select_model)
-                                )
-                            }
-                        },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    DropdownMenu(
-                        expanded = showModelDropdown,
-                        onDismissRequest = { showModelDropdown = false }
-                    ) {
-                        modelPresets.forEach { (modelId, displayLabel) ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = displayLabel,
-                                        fontWeight = if (GeminiApiClient.resolveModelId(geminiModelName) == modelId) {
-                                            FontWeight.Bold
-                                        } else {
-                                            FontWeight.Normal
-                                        }
-                                    )
-                                },
-                                onClick = {
-                                    geminiModelName = modelId
-                                    showModelDropdown = false
-                                }
-                            )
-                        }
-                    }
                 }
-                Spacer(modifier = Modifier.height(6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val resolvedCurrent = GeminiApiClient.resolveModelId(geminiModelName)
-                    val chipLabels = listOf(
-                        "gemini-3.8-flash-lite" to "3.8 Flash-Lite",
-                        "gemini-3.5-flash-lite" to "3.5 Flash-Lite",
-                        "gemini-3.8-flash" to "3.8 Flash",
-                        "gemini-3.5-flash" to "3.5 Flash",
-                        "gemini-3.1-flash" to "3.1 Flash",
-                        "gemini-4-hydrogen" to "4 Hydrogen"
-                    )
-                    chipLabels.forEach { (modelId, shortLabel) ->
-                        FilterChip(
-                            selected = resolvedCurrent == modelId,
-                            onClick = { geminiModelName = modelId },
-                            label = { Text(shortLabel, style = MaterialTheme.typography.labelSmall) },
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        R.string.gemini_model_actual_id,
-                        GeminiApiClient.resolveModelId(geminiModelName)
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -526,8 +727,12 @@ fun MeScreen(
                     onClick = {
                         onSaveSettings(
                             UserProfileSettings(
+                                aiProviderProtocol = aiProviderProtocol,
                                 geminiApiKey = geminiApiKey.trim(),
                                 geminiModelName = GeminiApiClient.resolveModelId(geminiModelName),
+                                openAiBaseUrl = openAiBaseUrl.trim().ifBlank { DEFAULT_OPENAI_BASE_URL },
+                                openAiApiKey = openAiApiKey.trim(),
+                                openAiModelName = openAiModelName.trim().ifBlank { DEFAULT_OPENAI_MODEL },
                                 garminApiKey = garminApiKey.trim(),
                                 garminRegion = garminRegion,
                                 garminApiBaseUrl = garminRegion.baseUrl,
