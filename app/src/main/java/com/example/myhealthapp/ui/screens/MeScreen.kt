@@ -214,7 +214,7 @@ fun MeScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -232,7 +232,7 @@ fun MeScreen(
             }
         }
 
-        // 0. Standalone AI Period Health & Nutrition Review Module (Pinned at Top of Page 3)
+        // 1. Standalone AI Period Health & Nutrition Review Module (Pinned at Top of Page 3)
         item {
             AiPeriodReviewModuleCard(
                 reviewState = periodReviewState,
@@ -244,35 +244,6 @@ fun MeScreen(
                 onUpdateDateRange = onUpdatePeriodDateRange,
                 onSyncGarminRange = onSyncPeriodGarminRange,
                 onGenerateReview = onGeneratePeriodReview
-            )
-        }
-
-        // 0.5 Language Settings Card (Live AppCompat Locale + AI Reply Sync)
-        item {
-            LanguageSettingsCard(
-                selectedLanguage = selectedLanguage,
-                onSelectLanguage = { lang -> AppLanguage.applyLanguage(lang) }
-            )
-        }
-
-        // 1. Garmin Personal API Configuration & Diagnostics Card
-        item {
-            GarminApiConfigCard(
-                savedHasKey = settings.garminApiKey.isNotBlank(),
-                selectedRegion = garminRegion,
-                onSelectRegion = { newRegion ->
-                    if (garminRegion != newRegion) {
-                        garminRegion = newRegion
-                        onSwitchGarminRegion(newRegion)
-                    }
-                },
-                apiKey = garminApiKey,
-                onApiKeyChange = { garminApiKey = it },
-                showApiKey = showGarminKey,
-                onToggleShowKey = { showGarminKey = !showGarminKey },
-                syncState = garminSyncState,
-                onSaveConfig = { onSaveGarminConfig(garminApiKey, garminRegion) },
-                onTestConnection = { onTestGarminConnection(garminApiKey, garminRegion) }
             )
         }
 
@@ -590,7 +561,28 @@ fun MeScreen(
             }
         }
 
-        // 4. Data Backup & Restore Card (SAF CreateDocument / OpenDocument, zero permissions)
+        // 4. Garmin Personal API Configuration & Diagnostics Card
+        item {
+            GarminApiConfigCard(
+                savedHasKey = settings.garminApiKey.isNotBlank(),
+                selectedRegion = garminRegion,
+                onSelectRegion = { newRegion ->
+                    if (garminRegion != newRegion) {
+                        garminRegion = newRegion
+                        onSwitchGarminRegion(newRegion)
+                    }
+                },
+                apiKey = garminApiKey,
+                onApiKeyChange = { garminApiKey = it },
+                showApiKey = showGarminKey,
+                onToggleShowKey = { showGarminKey = !showGarminKey },
+                syncState = garminSyncState,
+                onSaveConfig = { onSaveGarminConfig(garminApiKey, garminRegion) },
+                onTestConnection = { onTestGarminConnection(garminApiKey, garminRegion) }
+            )
+        }
+
+        // 5. Data Backup & Restore Card (SAF CreateDocument / OpenDocument, zero permissions)
         item {
             DataBackupRestoreCard(
                 customFoodCount = customFoodCount,
@@ -608,7 +600,7 @@ fun MeScreen(
             )
         }
 
-        // 5. Historical Period Review Archive List (Room WeeklyReportEntity)
+        // 6. Historical Period Review Archive List (Room WeeklyReportEntity)
         item {
             WeeklyReportHistorySectionCard(
                 reports = weeklyReports,
@@ -617,8 +609,16 @@ fun MeScreen(
             )
         }
 
+        // 7. Language Settings Card (Pinned at Bottom of Page 3)
         item {
-            Spacer(modifier = Modifier.height(12.dp))
+            LanguageSettingsCard(
+                selectedLanguage = selectedLanguage,
+                onSelectLanguage = { lang -> AppLanguage.applyLanguage(lang) }
+            )
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
