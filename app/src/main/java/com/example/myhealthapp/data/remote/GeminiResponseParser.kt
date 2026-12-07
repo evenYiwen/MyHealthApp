@@ -44,6 +44,52 @@ object GeminiResponseParser {
     }
 
     /**
+     * Extracts text content from OpenAI-compatible `/chat/completions` JSON response (`choices[0].message.content`).
+     */
+    fun extractOpenAiChoiceContent(rawHttpResponse: String): String {
+        val root = JSONObject(rawHttpResponse)
+        if (root.has("error") && !root.isNull("error")) {
+            val errObj = root.optJSONObject("error")
+            val message = errObj?.optString("message")?.takeIf { it.isNotBlank() }
+                ?: root.optString("error").takeIf { it.isNotBlank() }
+                ?: "OpenAI 兼容接口返回错误"
+            throw IllegalStateException(message)
+        }
+        val choices = root.optJSONArray("choices")
+            ?: throw IllegalStateException("AI 未返回 choices 候选内容，请重试")
+        if (choices.length() == 0) {
+            throw IllegalStateException("AI 返回为空，请调整输入或更换模型后重试")
+        }
+        val firstChoice = choices.getJSONObject(0)
+        val messageObj = firstChoice.optJSONObject("message")
+            ?: throw IllegalStateException("AI 响应缺少 message 字段")
+
+        val rawContent: String = when (val contentValue = messageObj.opt("content")) {
+            is String -> contentValue
+            is JSONArray -> buildString {
+                for (i in 0 until contentValue.length()) {
+                    val block = contentValue.optJSONObject(i) ?: continue
+                    val text = block.optString("text").orEmpty()
+                    if (text.isNotBlank()) {
+                        if (isNotEmpty()) append("\n")
+                        append(text)
+                    }
+                }
+            }
+            else -> messageObj.optString("content").orEmpty()
+        }
+
+        val stripped = rawContent.replace(THINK_TAG_REGEX, "").trim()
+        val finalText = stripped.ifBlank { rawContent.trim() }
+        if (finalText.isBlank()) {
+            throw IllegalStateException("AI 未生成文本内容，请重试")
+        }
+        return finalText
+    }
+
+    private val THINK_TAG_REGEX = Regex("<think>[\\s\\S]*?</think>", RegexOption.IGNORE_CASE)
+
+    /**
      * Strictly parses structured meal JSON (including macros and full-spectrum 26 micronutrients/fatty acids).
      */
     fun parseMealAnalysis(modelText: String): MealAnalysisResult {

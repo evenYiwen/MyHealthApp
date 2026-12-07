@@ -119,5 +119,19 @@ enum class AppLanguage(val languageTag: String) {
                 )
             }
         }
+
+        fun visionUnsupportedMessage(language: AppLanguage): String {
+            val resolved = if (language == SYSTEM) resolveEffectiveLanguage() else language
+            return when (resolved) {
+                ENGLISH, SYSTEM ->
+                    "The selected model does not support image recognition. Please switch to a Vision-capable model or use a text description."
+                SIMPLIFIED_CHINESE ->
+                    "当前所选模型不支持图片识别，请更换支持 Vision 的模型或使用纯文字描述"
+                TRADITIONAL_CHINESE ->
+                    "目前所選模型不支援圖片識別，請更換支援 Vision 的模型或使用純文字描述"
+                JAPANESE ->
+                    "現在選択中のモデルは画像認識に対応していません。Vision対応モデルに変更するか、テキストで入力してください。"
+            }
+        }
     }
 }

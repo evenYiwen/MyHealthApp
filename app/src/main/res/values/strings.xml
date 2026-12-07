@@ -390,7 +390,20 @@
     <string name="trend_target_dashed">Dashed line = Daily target %1$d kcal</string>
     <string name="profile_card_title">Profile &amp; AI Settings</string>
     <string name="profile_key_saved">Gemini Key Saved</string>
+    <string name="profile_ai_configured">OpenAI-Compatible Ready</string>
     <string name="profile_key_missing">No Key Set</string>
+    <string name="ai_provider_protocol_label">AI Provider Protocol</string>
+    <string name="ai_provider_gemini_native">Google Gemini</string>
+    <string name="ai_provider_openai_compat">OpenAI-Compatible</string>
+    <string name="openai_compat_subtitle">Supports GPT, Claude, Grok, DeepSeek, Doubao, Kimi &amp; custom /chat/completions relays</string>
+    <string name="openai_presets_label">Quick Base URL Presets</string>
+    <string name="openai_preset_doubao">Doubao</string>
+    <string name="openai_base_url_label">Base URL</string>
+    <string name="openai_endpoint_preview">Endpoint: %1$s</string>
+    <string name="openai_api_key_label">API Key (Bearer Token)</string>
+    <string name="openai_api_key_helper">Sent via Authorization: Bearer &lt;API_KEY&gt; header; stored locally only.</string>
+    <string name="openai_model_id_label">Model Name (Model ID)</string>
+    <string name="openai_model_id_placeholder">e.g., gpt-4o-mini, deepseek-chat, claude-sonnet-4-5, ep-...</string>
     <string name="gemini_key_label">Gemini API Key</string>
     <string name="gemini_key_helper">Stored locally in DataStore only; connects directly to the selected Gemini model for advice, meal recognition, and label scanning.</string>
     <string name="gemini_model_label">AI Model Name</string>

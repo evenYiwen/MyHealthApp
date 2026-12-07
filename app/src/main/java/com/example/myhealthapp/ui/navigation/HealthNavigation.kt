@@ -130,7 +130,7 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
 
     // Global loading, error alert, & auto-prefilled Create Custom Food dialog after scanning a Nutrition Facts label
     if (isScanningLabel) {
-        LabelScanningLoadingDialog(modelName = userSettings.geminiModelName)
+        LabelScanningLoadingDialog(modelName = userSettings.activeAiModelDisplayName)
     }
 
     labelScanError?.let { errorMsg ->
@@ -364,8 +364,8 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
                 AiNutritionChatScreen(
                     messages = chatMessages,
                     isAnalyzing = isAnalyzingMeal,
-                    hasApiKey = userSettings.geminiApiKey.isNotBlank(),
-                    geminiModelName = userSettings.geminiModelName,
+                    hasApiKey = userSettings.hasActiveAiConfig,
+                    geminiModelName = userSettings.activeAiModelDisplayName,
                     targetDateIso = selectedNutritionDate,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToSettings = {
