@@ -47,8 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.local.CustomFoodEntity
 import com.example.myhealthapp.data.local.MicronutrientTotals
 import com.example.myhealthapp.ui.components.FoodEntryEditDialog
@@ -56,18 +58,7 @@ import com.example.myhealthapp.ui.components.HealthCard
 import com.example.myhealthapp.ui.components.NutritionLabelSourceDialog
 import com.example.myhealthapp.ui.components.PortionLogDialog
 import com.example.myhealthapp.ui.components.formatOneDecimal
-import com.example.myhealthapp.ui.theme.CarbsAccent
-import com.example.myhealthapp.ui.theme.CarbsSoftBg
-import com.example.myhealthapp.ui.theme.FatAccent
-import com.example.myhealthapp.ui.theme.FatSoftBg
-import com.example.myhealthapp.ui.theme.HealthBackground
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.ProteinAccent
-import com.example.myhealthapp.ui.theme.ProteinSoftBg
-import com.example.myhealthapp.ui.theme.SleepAccent
-import com.example.myhealthapp.ui.theme.SleepSoftBg
+import com.example.myhealthapp.ui.theme.healthColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,9 +104,9 @@ fun CustomFoodLibraryScreen(
 
     if (showCreateDialog) {
         FoodEntryEditDialog(
-            title = "创建新自定义食物",
-            confirmLabel = "保存到食物库",
-            gramsLabel = "每份基准",
+            title = stringResource(R.string.nutrition_create_food_title),
+            confirmLabel = stringResource(R.string.btn_save_to_library),
+            gramsLabel = stringResource(R.string.label_serving_base),
             showAlsoLogCheckbox = true,
             onDismiss = { showCreateDialog = false },
             onConfirm = { name, amount, unit, calories, carbs, protein, fat, micros, alsoLog ->
@@ -128,9 +119,9 @@ fun CustomFoodLibraryScreen(
     editingFood?.let { food ->
         val foodMicros = food.toMicronutrientTotals()
         FoodEntryEditDialog(
-            title = "编辑自定义食物",
-            confirmLabel = "保存修改",
-            gramsLabel = "每份基准",
+            title = stringResource(R.string.library_edit_title),
+            confirmLabel = stringResource(R.string.nutrition_confirm_save_changes),
+            gramsLabel = stringResource(R.string.label_serving_base),
             initialName = food.name,
             initialGrams = food.servingGrams,
             initialServingUnit = food.servingUnit,
@@ -160,18 +151,18 @@ fun CustomFoodLibraryScreen(
     }
 
     Scaffold(
-        containerColor = HealthBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = "我的常用食物库",
+                            text = stringResource(R.string.library_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "支持 g/ml/oz 多单位 · 拍成分表自动建库",
+                            text = stringResource(R.string.library_subtitle),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -181,7 +172,7 @@ fun CustomFoodLibraryScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 },
@@ -193,7 +184,7 @@ fun CustomFoodLibraryScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("新建", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.library_btn_new), fontWeight = FontWeight.SemiBold)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -209,7 +200,6 @@ fun CustomFoodLibraryScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Prominent "Scan Nutrition Facts Label" CTA at top of Library
             item {
                 Button(
                     onClick = { showLabelScanPicker = true },
@@ -218,8 +208,8 @@ fun CustomFoodLibraryScreen(
                         .height(54.dp),
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = HealthPrimary,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(
@@ -229,7 +219,7 @@ fun CustomFoodLibraryScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "拍营养成分表建库（自动识别 kJ/kcal）",
+                        text = stringResource(R.string.library_cta_scan),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -240,7 +230,7 @@ fun CustomFoodLibraryScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("搜索我的常用食物…") },
+                    placeholder = { Text(stringResource(R.string.library_search_hint)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -250,10 +240,10 @@ fun CustomFoodLibraryScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = HealthPrimary,
-                        unfocusedBorderColor = HealthOutlineVariant
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -276,12 +266,16 @@ fun CustomFoodLibraryScreen(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = if (searchQuery.isBlank()) "食物库还没有食物" else "未找到匹配的食物",
+                                text = if (searchQuery.isBlank()) {
+                                    stringResource(R.string.library_empty_title)
+                                } else {
+                                    stringResource(R.string.library_empty_search)
+                                },
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "可拍包装背面的营养成分表自动建库，或点击右上角手动创建。",
+                                text = stringResource(R.string.library_empty_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -290,7 +284,7 @@ fun CustomFoodLibraryScreen(
                                 onClick = { showCreateDialog = true },
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text("创建新自定义食物")
+                                Text(stringResource(R.string.nutrition_create_food_title))
                             }
                         }
                     }
@@ -319,6 +313,7 @@ private fun CustomFoodCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     val unit = food.servingUnit.ifBlank { "g" }
     val hasMicros = food.toMicronutrientTotals().hasAnyPositive()
 
@@ -342,12 +337,12 @@ private fun CustomFoodCard(
                         Spacer(modifier = Modifier.width(6.dp))
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = SleepSoftBg
+                            color = healthColors.sleepSoftBg
                         ) {
                             Text(
-                                text = "含微量元素",
+                                text = stringResource(R.string.library_badge_micros),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = SleepAccent,
+                                color = healthColors.sleepAccent,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -355,7 +350,7 @@ private fun CustomFoodCard(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "标准每份 ${formatOneDecimal(food.servingGrams)} $unit · 点击按份量记入",
+                    text = stringResource(R.string.library_serving_hint, formatOneDecimal(food.servingGrams), unit),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -367,10 +362,10 @@ private fun CustomFoodCard(
                         text = "${food.calories}",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = IntakeAccent
+                        color = healthColors.intakeAccent
                     )
                     Text(
-                        text = "kcal",
+                        text = stringResource(R.string.unit_kcal),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -378,15 +373,15 @@ private fun CustomFoodCard(
                 IconButton(onClick = onEdit) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "编辑自定义食物",
-                        tint = HealthPrimary,
+                        contentDescription = stringResource(R.string.cd_edit_custom_food),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(19.dp)
                     )
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "删除自定义食物",
+                        contentDescription = stringResource(R.string.cd_delete_custom_food),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -397,9 +392,21 @@ private fun CustomFoodCard(
         Spacer(modifier = Modifier.height(10.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LibraryMacroPill("碳水 ${formatOneDecimal(food.carbs)}g", CarbsAccent, CarbsSoftBg)
-            LibraryMacroPill("蛋白 ${formatOneDecimal(food.protein)}g", ProteinAccent, ProteinSoftBg)
-            LibraryMacroPill("脂肪 ${formatOneDecimal(food.fat)}g", FatAccent, FatSoftBg)
+            LibraryMacroPill(
+                stringResource(R.string.portion_pill_carbs, formatOneDecimal(food.carbs)),
+                healthColors.carbsAccent,
+                healthColors.carbsSoftBg
+            )
+            LibraryMacroPill(
+                stringResource(R.string.portion_pill_protein, formatOneDecimal(food.protein)),
+                healthColors.proteinAccent,
+                healthColors.proteinSoftBg
+            )
+            LibraryMacroPill(
+                stringResource(R.string.portion_pill_fat, formatOneDecimal(food.fat)),
+                healthColors.fatAccent,
+                healthColors.fatSoftBg
+            )
         }
     }
 }

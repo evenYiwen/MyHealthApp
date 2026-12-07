@@ -30,27 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.local.MicronutrientTotals
 import com.example.myhealthapp.ui.components.HealthCard
 import com.example.myhealthapp.ui.components.formatUpToTwoDecimals
-import com.example.myhealthapp.ui.theme.BurnAccent
-import com.example.myhealthapp.ui.theme.BurnSoftBg
-import com.example.myhealthapp.ui.theme.CarbsAccent
-import com.example.myhealthapp.ui.theme.CarbsSoftBg
-import com.example.myhealthapp.ui.theme.FatAccent
-import com.example.myhealthapp.ui.theme.FatSoftBg
-import com.example.myhealthapp.ui.theme.HealthBackground
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.IntakeSoftBg
-import com.example.myhealthapp.ui.theme.ProteinAccent
-import com.example.myhealthapp.ui.theme.ProteinSoftBg
-import com.example.myhealthapp.ui.theme.SleepAccent
-import com.example.myhealthapp.ui.theme.SleepSoftBg
-import com.example.myhealthapp.ui.theme.StepsAccent
-import com.example.myhealthapp.ui.theme.StepsSoftBg
+import com.example.myhealthapp.ui.theme.healthColors
 import com.example.myhealthapp.ui.viewmodel.TodaySummaryUiState
 
 private data class NutrientRowSpec(
@@ -70,58 +57,64 @@ fun MicronutrientsScreen(
     micros: MicronutrientTotals,
     onNavigateBack: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+    val unitKcal = stringResource(R.string.unit_kcal)
+    val unitG = stringResource(R.string.unit_g)
+    val unitMg = stringResource(R.string.unit_mg)
+    val unitMcg = stringResource(R.string.unit_mcg)
+
     val macroAndFattyRows = listOf(
-        NutrientRowSpec("总热量", summary.consumedCalories.toDouble(), summary.targetCalories.toDouble(), "kcal", IntakeAccent, IntakeSoftBg),
-        NutrientRowSpec("碳水化合物", summary.consumedCarbs, summary.targetCarbs.toDouble(), "g", CarbsAccent, CarbsSoftBg),
-        NutrientRowSpec("膳食纤维", micros.fiberGrams.toDouble(), 25.0, "g", StepsAccent, StepsSoftBg),
-        NutrientRowSpec("糖分（上限参考）", micros.sugarGrams.toDouble(), 30.0, "g", BurnAccent, BurnSoftBg, isUpperLimit = true),
-        NutrientRowSpec("蛋白质", summary.consumedProtein, summary.targetProtein.toDouble(), "g", ProteinAccent, ProteinSoftBg),
-        NutrientRowSpec("脂肪", summary.consumedFat, summary.targetFat.toDouble(), "g", FatAccent, FatSoftBg),
-        NutrientRowSpec("饱和脂肪（上限参考）", micros.saturatedFatG, 20.0, "g", BurnAccent, BurnSoftBg, isUpperLimit = true),
-        NutrientRowSpec("反式脂肪（上限参考）", micros.transFatG, 2.0, "g", BurnAccent, BurnSoftBg, isUpperLimit = true),
-        NutrientRowSpec("单不饱和脂肪", micros.monounsaturatedFatG, 25.0, "g", FatAccent, FatSoftBg),
-        NutrientRowSpec("多不饱和脂肪", micros.polyunsaturatedFatG, 18.0, "g", FatAccent, FatSoftBg),
-        NutrientRowSpec("Omega-3 脂肪酸", micros.omega3Mg, 1100.0, "mg", ProteinAccent, ProteinSoftBg),
-        NutrientRowSpec("胆固醇（上限参考）", micros.cholesterolMg, 300.0, "mg", BurnAccent, BurnSoftBg, isUpperLimit = true)
+        NutrientRowSpec(stringResource(R.string.nutrient_total_calories), summary.consumedCalories.toDouble(), summary.targetCalories.toDouble(), unitKcal, healthColors.intakeAccent, healthColors.intakeSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_carbs), summary.consumedCarbs, summary.targetCarbs.toDouble(), unitG, healthColors.carbsAccent, healthColors.carbsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_fiber), micros.fiberGrams.toDouble(), 25.0, unitG, healthColors.stepsAccent, healthColors.stepsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_sugar_limit), micros.sugarGrams.toDouble(), 30.0, unitG, healthColors.burnAccent, healthColors.burnSoftBg, isUpperLimit = true),
+        NutrientRowSpec(stringResource(R.string.nutrient_protein), summary.consumedProtein, summary.targetProtein.toDouble(), unitG, healthColors.proteinAccent, healthColors.proteinSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_fat), summary.consumedFat, summary.targetFat.toDouble(), unitG, healthColors.fatAccent, healthColors.fatSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_sat_fat_limit), micros.saturatedFatG, 20.0, unitG, healthColors.burnAccent, healthColors.burnSoftBg, isUpperLimit = true),
+        NutrientRowSpec(stringResource(R.string.nutrient_trans_fat_limit), micros.transFatG, 2.0, unitG, healthColors.burnAccent, healthColors.burnSoftBg, isUpperLimit = true),
+        NutrientRowSpec(stringResource(R.string.nutrient_mufa), micros.monounsaturatedFatG, 25.0, unitG, healthColors.fatAccent, healthColors.fatSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_pufa), micros.polyunsaturatedFatG, 18.0, unitG, healthColors.fatAccent, healthColors.fatSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_omega3_full), micros.omega3Mg, 1100.0, unitMg, healthColors.proteinAccent, healthColors.proteinSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_cholesterol_limit), micros.cholesterolMg, 300.0, unitMg, healthColors.burnAccent, healthColors.burnSoftBg, isUpperLimit = true)
     )
 
     val mineralRows = listOf(
-        NutrientRowSpec("钠（上限参考）", micros.sodiumMg.toDouble(), 2300.0, "mg", BurnAccent, BurnSoftBg, isUpperLimit = true),
-        NutrientRowSpec("钾", micros.potassiumMg.toDouble(), 3500.0, "mg", StepsAccent, StepsSoftBg),
-        NutrientRowSpec("钙", micros.calciumMg.toDouble(), 1000.0, "mg", ProteinAccent, ProteinSoftBg),
-        NutrientRowSpec("铁", micros.ironMg.toDouble(), 18.0, "mg", IntakeAccent, IntakeSoftBg),
-        NutrientRowSpec("镁", micros.magnesiumMg, 330.0, "mg", StepsAccent, StepsSoftBg),
-        NutrientRowSpec("锌", micros.zincMg, 11.0, "mg", ProteinAccent, ProteinSoftBg),
-        NutrientRowSpec("磷", micros.phosphorusMg, 700.0, "mg", CarbsAccent, CarbsSoftBg),
-        NutrientRowSpec("硒", micros.seleniumMcg, 60.0, "mcg", SleepAccent, SleepSoftBg)
+        NutrientRowSpec(stringResource(R.string.nutrient_sodium_limit), micros.sodiumMg.toDouble(), 2300.0, unitMg, healthColors.burnAccent, healthColors.burnSoftBg, isUpperLimit = true),
+        NutrientRowSpec(stringResource(R.string.nutrient_potassium), micros.potassiumMg.toDouble(), 3500.0, unitMg, healthColors.stepsAccent, healthColors.stepsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_calcium), micros.calciumMg.toDouble(), 1000.0, unitMg, healthColors.proteinAccent, healthColors.proteinSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_iron), micros.ironMg.toDouble(), 18.0, unitMg, healthColors.intakeAccent, healthColors.intakeSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_magnesium), micros.magnesiumMg, 330.0, unitMg, healthColors.stepsAccent, healthColors.stepsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_zinc), micros.zincMg, 11.0, unitMg, healthColors.proteinAccent, healthColors.proteinSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_phosphorus), micros.phosphorusMg, 700.0, unitMg, healthColors.carbsAccent, healthColors.carbsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_selenium), micros.seleniumMcg, 60.0, unitMcg, healthColors.sleepAccent, healthColors.sleepSoftBg)
     )
 
     val vitaminRows = listOf(
-        NutrientRowSpec("维生素 A", micros.vitaminAMcg.toDouble(), 800.0, "mcg", CarbsAccent, CarbsSoftBg),
-        NutrientRowSpec("维生素 B1（硫胺素）", micros.vitaminB1Mg, 1.3, "mg", ProteinAccent, ProteinSoftBg),
-        NutrientRowSpec("维生素 B2（核黄素）", micros.vitaminB2Mg, 1.3, "mg", ProteinAccent, ProteinSoftBg),
-        NutrientRowSpec("维生素 B6", micros.vitaminB6Mg, 1.4, "mg", ProteinAccent, ProteinSoftBg),
-        NutrientRowSpec("维生素 B12", micros.vitaminB12Mcg, 2.4, "mcg", SleepAccent, SleepSoftBg),
-        NutrientRowSpec("叶酸", micros.folateMcg, 400.0, "mcg", StepsAccent, StepsSoftBg),
-        NutrientRowSpec("维生素 C", micros.vitaminCMg.toDouble(), 100.0, "mg", StepsAccent, StepsSoftBg),
-        NutrientRowSpec("维生素 D", micros.vitaminDMcg.toDouble(), 15.0, "mcg", SleepAccent, SleepSoftBg),
-        NutrientRowSpec("维生素 E", micros.vitaminEMg, 14.0, "mg", FatAccent, FatSoftBg),
-        NutrientRowSpec("维生素 K", micros.vitaminKMcg, 80.0, "mcg", IntakeAccent, IntakeSoftBg)
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_a), micros.vitaminAMcg.toDouble(), 800.0, unitMcg, healthColors.carbsAccent, healthColors.carbsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_b1_full), micros.vitaminB1Mg, 1.3, unitMg, healthColors.proteinAccent, healthColors.proteinSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_b2_full), micros.vitaminB2Mg, 1.3, unitMg, healthColors.proteinAccent, healthColors.proteinSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_b6), micros.vitaminB6Mg, 1.4, unitMg, healthColors.proteinAccent, healthColors.proteinSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_b12), micros.vitaminB12Mcg, 2.4, unitMcg, healthColors.sleepAccent, healthColors.sleepSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_folate), micros.folateMcg, 400.0, unitMcg, healthColors.stepsAccent, healthColors.stepsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_c), micros.vitaminCMg.toDouble(), 100.0, unitMg, healthColors.stepsAccent, healthColors.stepsSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_d), micros.vitaminDMcg.toDouble(), 15.0, unitMcg, healthColors.sleepAccent, healthColors.sleepSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_e), micros.vitaminEMg, 14.0, unitMg, healthColors.fatAccent, healthColors.fatSoftBg),
+        NutrientRowSpec(stringResource(R.string.nutrient_vit_k), micros.vitaminKMcg, 80.0, unitMcg, healthColors.intakeAccent, healthColors.intakeSoftBg)
     )
 
     Scaffold(
-        containerColor = HealthBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = "全谱系营养素与微量元素",
+                            text = stringResource(R.string.micro_screen_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "脂肪酸 · 8项矿物质 · 10项维生素（今日累计 vs 每日参考）",
+                            text = stringResource(R.string.micro_screen_subtitle),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -131,7 +124,7 @@ fun MicronutrientsScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 },
@@ -150,25 +143,25 @@ fun MicronutrientsScreen(
         ) {
             item {
                 NutrientSectionCard(
-                    title = "热量、碳水细分与脂肪酸",
+                    title = stringResource(R.string.cat_macros_and_fatty),
                     rows = macroAndFattyRows
                 )
             }
             item {
                 NutrientSectionCard(
-                    title = "核心矿物质（8项）",
+                    title = stringResource(R.string.cat_minerals_8),
                     rows = mineralRows
                 )
             }
             item {
                 NutrientSectionCard(
-                    title = "关键维生素（10项）",
+                    title = stringResource(R.string.cat_vitamins_10),
                     rows = vitaminRows
                 )
             }
             item {
                 Text(
-                    text = "注：推荐目标值参考成人日常营养摄入标准（DRIs），糖分、饱和脂肪、反式脂肪、胆固醇与钠为建议上限。",
+                    text = stringResource(R.string.micro_footnote),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
@@ -195,7 +188,7 @@ private fun NutrientSectionCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "已摄入 / 目标",
+                text = stringResource(R.string.micro_intake_vs_target),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -208,7 +201,7 @@ private fun NutrientSectionCard(
             if (index < rows.lastIndex) {
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
-                    color = HealthOutlineVariant
+                    color = MaterialTheme.colorScheme.outlineVariant
                 )
             }
         }
@@ -225,9 +218,9 @@ private fun MyFitnessPalNutrientRow(spec: NutrientRowSpec) {
     val barColor = if (overLimit) MaterialTheme.colorScheme.error else spec.accent
 
     val statusText = when {
-        overLimit -> "超标 ${formatUpToTwoDecimals(-diff)} ${spec.unit}"
-        diff > 0.0 -> "剩余 ${formatUpToTwoDecimals(diff)} ${spec.unit}"
-        else -> "已达标 ($percent%)"
+        overLimit -> stringResource(R.string.micro_status_over, formatUpToTwoDecimals(-diff), spec.unit)
+        diff > 0.0 -> stringResource(R.string.micro_status_remaining, formatUpToTwoDecimals(diff), spec.unit)
+        else -> stringResource(R.string.micro_status_met, percent)
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {

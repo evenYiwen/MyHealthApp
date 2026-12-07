@@ -54,36 +54,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.local.MicronutrientTotals
 import com.example.myhealthapp.ui.components.ActivityEditDialog
 import com.example.myhealthapp.ui.components.CollapsibleTodayFullSpectrumProgress
 import com.example.myhealthapp.ui.components.HealthCard
 import com.example.myhealthapp.ui.components.MacroProgressBar
 import com.example.myhealthapp.ui.components.MetricIconBadge
-import com.example.myhealthapp.ui.theme.AiAccent
-import com.example.myhealthapp.ui.theme.AiBadgeBg
-import com.example.myhealthapp.ui.theme.AiGradientEnd
-import com.example.myhealthapp.ui.theme.AiGradientStart
-import com.example.myhealthapp.ui.theme.BurnAccent
-import com.example.myhealthapp.ui.theme.BurnSoftBg
-import com.example.myhealthapp.ui.theme.CarbsAccent
-import com.example.myhealthapp.ui.theme.CarbsSoftBg
-import com.example.myhealthapp.ui.theme.FatAccent
-import com.example.myhealthapp.ui.theme.FatSoftBg
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.IntakeSoftBg
-import com.example.myhealthapp.ui.theme.ProteinAccent
-import com.example.myhealthapp.ui.theme.ProteinSoftBg
-import com.example.myhealthapp.ui.theme.SleepAccent
-import com.example.myhealthapp.ui.theme.SleepSoftBg
-import com.example.myhealthapp.ui.theme.StepsAccent
-import com.example.myhealthapp.ui.theme.StepsSoftBg
+import com.example.myhealthapp.ui.theme.healthColors
 import com.example.myhealthapp.ui.viewmodel.TodaySummaryUiState
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
 
@@ -102,6 +90,19 @@ fun TodayScreen(
     modifier: Modifier = Modifier
 ) {
     var showActivityDialog by remember { mutableStateOf(false) }
+    val healthColors = MaterialTheme.healthColors
+    val activeLocale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+
+    val formattedDateLabel = remember(uiState.dateDisplay, activeLocale) {
+        if (uiState.dateDisplay.isBlank()) {
+            ""
+        } else {
+            runCatching {
+                LocalDate.parse(uiState.dateDisplay)
+                    .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(activeLocale))
+            }.getOrDefault(uiState.dateDisplay)
+        }
+    }
 
     LaunchedEffect(Unit) {
         onAutoSyncGarmin()
@@ -136,14 +137,14 @@ fun TodayScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = uiState.dateDisplay.ifBlank { "今日" },
+                        text = formattedDateLabel.ifBlank { stringResource(R.string.today) },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "今日概览",
+                            text = stringResource(R.string.today_overview_title),
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -151,7 +152,7 @@ fun TodayScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = StepsSoftBg
+                                color = healthColors.stepsSoftBg
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -160,14 +161,14 @@ fun TodayScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.Watch,
                                         contentDescription = null,
-                                        tint = StepsAccent,
+                                        tint = healthColors.stepsAccent,
                                         modifier = Modifier.size(13.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Garmin API",
+                                        text = stringResource(R.string.garmin_api_badge),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = StepsAccent
+                                        color = healthColors.stepsAccent
                                     )
                                 }
                             }
@@ -190,8 +191,8 @@ fun TodayScreen(
                         },
                         enabled = !uiState.isSyncingGarmin,
                         shape = RoundedCornerShape(14.dp),
-                        color = StepsSoftBg,
-                        border = BorderStroke(1.dp, StepsAccent.copy(alpha = 0.25f))
+                        color = healthColors.stepsSoftBg,
+                        border = BorderStroke(1.dp, healthColors.stepsAccent.copy(alpha = 0.25f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -201,21 +202,25 @@ fun TodayScreen(
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(15.dp),
                                     strokeWidth = 2.dp,
-                                    color = StepsAccent
+                                    color = healthColors.stepsAccent
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Rounded.Sync,
-                                    contentDescription = "刷新 Garmin 数据",
-                                    tint = StepsAccent,
+                                    contentDescription = stringResource(R.string.cd_refresh_garmin),
+                                    tint = healthColors.stepsAccent,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = if (uiState.isSyncingGarmin) "同步中" else "刷新Garmin",
+                                text = if (uiState.isSyncingGarmin) {
+                                    stringResource(R.string.garmin_syncing)
+                                } else {
+                                    stringResource(R.string.garmin_refresh)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = StepsAccent
+                                color = healthColors.stepsAccent
                             )
                         }
                     }
@@ -232,8 +237,8 @@ fun TodayScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
-                                contentDescription = "手动编辑体征",
-                                tint = HealthPrimary,
+                                contentDescription = stringResource(R.string.cd_edit_vitals),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -344,6 +349,8 @@ private fun GarminSyncStatusBanner(
     onRetry: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+
     when {
         !errorMessage.isNullOrBlank() -> {
             Surface(
@@ -362,7 +369,7 @@ private fun GarminSyncStatusBanner(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Garmin 接口同步异常",
+                            text = stringResource(R.string.garmin_sync_error_title),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.Bold
@@ -381,13 +388,13 @@ private fun GarminSyncStatusBanner(
                             enabled = !isSyncing,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Text("重试拉取")
+                            Text(stringResource(R.string.garmin_retry_fetch))
                         }
                         TextButton(
                             onClick = onOpenSettings,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Text("检查 Garmin 密钥/地址")
+                            Text(stringResource(R.string.garmin_check_key))
                         }
                     }
                 }
@@ -398,8 +405,8 @@ private fun GarminSyncStatusBanner(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = CarbsSoftBg,
-                border = BorderStroke(1.dp, CarbsAccent.copy(alpha = 0.3f))
+                color = healthColors.carbsSoftBg,
+                border = BorderStroke(1.dp, healthColors.carbsAccent.copy(alpha = 0.3f))
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -408,14 +415,14 @@ private fun GarminSyncStatusBanner(
                     Icon(
                         imageVector = Icons.Rounded.WarningAmber,
                         contentDescription = null,
-                        tint = CarbsAccent,
+                        tint = healthColors.carbsAccent,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = warningMessage,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF5D3F00),
+                        color = healthColors.warningBannerText,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -427,7 +434,7 @@ private fun GarminSyncStatusBanner(
                 SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastSyncedAt))
             }
             Text(
-                text = "Garmin Personal Data API · 最近同步于 $timeStr",
+                text = stringResource(R.string.garmin_last_synced_at, timeStr),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -442,10 +449,12 @@ private fun AiDailyCoachCard(
     onRefresh: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, AiAccent.copy(alpha = 0.16f)),
+        border = BorderStroke(1.dp, healthColors.aiAccent.copy(alpha = 0.16f)),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -454,7 +463,7 @@ private fun AiDailyCoachCard(
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(AiGradientStart, AiGradientEnd)
+                        colors = listOf(healthColors.aiGradientStart, healthColors.aiGradientEnd)
                     )
                 )
                 .padding(18.dp)
@@ -470,32 +479,32 @@ private fun AiDailyCoachCard(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(AiBadgeBg),
+                                .background(healthColors.aiBadgeBg),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = AiAccent,
+                                tint = healthColors.aiAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "AI 每日教练建议",
+                                text = stringResource(R.string.ai_coach_title),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = Color(0xFF10243E),
+                                color = healthColors.aiTitleText,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = if (uiState.isFromGarmin) {
-                                    "结合 Garmin API 实时体征 · ${uiState.geminiModelName}"
+                                    stringResource(R.string.ai_coach_garmin_subtitle, uiState.geminiModelName)
                                 } else {
-                                    "由 ${uiState.geminiModelName} 实时分析"
+                                    stringResource(R.string.ai_coach_model_subtitle, uiState.geminiModelName)
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AiAccent.copy(alpha = 0.85f)
+                                color = healthColors.aiAccent.copy(alpha = 0.85f)
                             )
                         }
                     }
@@ -508,13 +517,13 @@ private fun AiDailyCoachCard(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.2.dp,
-                                color = AiAccent
+                                color = healthColors.aiAccent
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "刷新 AI 建议",
-                                tint = AiAccent
+                                contentDescription = stringResource(R.string.cd_refresh_advice),
+                                tint = healthColors.aiAccent
                             )
                         }
                     }
@@ -525,9 +534,9 @@ private fun AiDailyCoachCard(
                 when {
                     uiState.isRefreshingAdvice -> {
                         Text(
-                            text = "正在结合你今日的热量、蛋白质、步数、睡眠与静息心率生成专属建议…",
+                            text = stringResource(R.string.ai_coach_loading),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF28425C)
+                            color = healthColors.aiBodyText
                         )
                     }
 
@@ -535,7 +544,7 @@ private fun AiDailyCoachCard(
                         Text(
                             text = uiState.aiAdvice,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = Color(0xFF132638)
+                            color = healthColors.aiBodyText
                         )
                         uiState.aiAdviceUpdatedAt?.let { ts ->
                             val timeStr = remember(ts) {
@@ -543,25 +552,25 @@ private fun AiDailyCoachCard(
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "今日已缓存 · 更新于 $timeStr",
+                                text = stringResource(R.string.ai_coach_cached_at, timeStr),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF476078)
+                                color = healthColors.aiMutedText
                             )
                         }
                     }
 
                     !uiState.hasApiKey -> {
                         Text(
-                            text = "填入你的 Gemini API Key 后，我会每天自动读取你的热量缺口、蛋白质进度、Garmin 步数、睡眠与静息心率，为你定制 2～3 句贴心可执行建议。",
+                            text = stringResource(R.string.ai_coach_no_key_prompt),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF1F3850)
+                            color = healthColors.aiBodyText
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         FilledTonalButton(
                             onClick = onNavigateToSettings,
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("前往设置 API Key")
+                            Text(stringResource(R.string.ai_coach_go_settings))
                         }
                     }
 
@@ -573,15 +582,15 @@ private fun AiDailyCoachCard(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         TextButton(onClick = onRefresh) {
-                            Text("重试生成建议")
+                            Text(stringResource(R.string.ai_coach_retry))
                         }
                     }
 
                     else -> {
                         Text(
-                            text = "点击右上角刷新按钮，让 AI 教练结合你今日的饮食和 Garmin 体征数据生成恢复建议。",
+                            text = stringResource(R.string.ai_coach_empty_prompt),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF1F3850)
+                            color = healthColors.aiBodyText
                         )
                     }
                 }
@@ -600,8 +609,13 @@ private fun CalorieBalanceCard(
     onClickIntake: () -> Unit,
     onClickBurn: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     val gap = targetKcal - consumedKcal
-    val gapLabel = if (gap >= 0) "热量缺口 $gap kcal" else "超出目标 ${-gap} kcal"
+    val gapLabel = if (gap >= 0) {
+        stringResource(R.string.calorie_deficit, gap)
+    } else {
+        stringResource(R.string.calorie_surplus, -gap)
+    }
     val intakeProgress = if (targetKcal > 0) {
         (consumedKcal.toFloat() / targetKcal.toFloat()).coerceIn(0f, 1f)
     } else 0f
@@ -616,18 +630,18 @@ private fun CalorieBalanceCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "今日热量收支",
+                text = stringResource(R.string.calorie_balance_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = if (gap >= 0) StepsSoftBg else MaterialTheme.colorScheme.errorContainer
+                color = if (gap >= 0) healthColors.stepsSoftBg else MaterialTheme.colorScheme.errorContainer
             ) {
                 Text(
                     text = gapLabel,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (gap >= 0) StepsAccent else MaterialTheme.colorScheme.error,
+                    color = if (gap >= 0) healthColors.stepsAccent else MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
@@ -644,21 +658,21 @@ private fun CalorieBalanceCard(
                 onClick = onClickIntake,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(16.dp),
-                color = IntakeSoftBg
+                color = healthColors.intakeSoftBg
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.Restaurant,
                             contentDescription = null,
-                            tint = IntakeAccent,
+                            tint = healthColors.intakeAccent,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "已摄入",
+                            text = stringResource(R.string.calorie_consumed),
                             style = MaterialTheme.typography.labelMedium,
-                            color = IntakeAccent
+                            color = healthColors.intakeAccent
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -671,7 +685,7 @@ private fun CalorieBalanceCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "kcal",
+                            text = stringResource(R.string.unit_kcal),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 3.dp)
@@ -679,7 +693,7 @@ private fun CalorieBalanceCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "目标 ${formatNumber(targetKcal)} kcal",
+                        text = stringResource(R.string.calorie_target_label, formatNumber(targetKcal)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -690,21 +704,21 @@ private fun CalorieBalanceCard(
                 onClick = onClickBurn,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(16.dp),
-                color = BurnSoftBg
+                color = healthColors.burnSoftBg
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.LocalFireDepartment,
                             contentDescription = null,
-                            tint = BurnAccent,
+                            tint = healthColors.burnAccent,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "活动消耗",
+                            text = stringResource(R.string.calorie_active_burn),
                             style = MaterialTheme.typography.labelMedium,
-                            color = BurnAccent
+                            color = healthColors.burnAccent
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -717,7 +731,7 @@ private fun CalorieBalanceCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "kcal",
+                            text = stringResource(R.string.unit_kcal),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 3.dp)
@@ -726,9 +740,12 @@ private fun CalorieBalanceCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = when {
-                            totalBurnKcal > 0 -> "总消耗 ${formatNumber(totalBurnKcal)} kcal"
-                            isFromGarmin -> "来自 Garmin API"
-                            else -> "点击编辑或配置 Garmin"
+                            totalBurnKcal > 0 -> stringResource(
+                                R.string.calorie_total_burn,
+                                formatNumber(totalBurnKcal)
+                            )
+                            isFromGarmin -> stringResource(R.string.from_garmin_api)
+                            else -> stringResource(R.string.tap_edit_or_garmin)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -744,8 +761,8 @@ private fun CalorieBalanceCard(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
-            color = IntakeAccent,
-            trackColor = IntakeSoftBg,
+            color = healthColors.intakeAccent,
+            trackColor = healthColors.intakeSoftBg,
             strokeCap = StrokeCap.Round
         )
     }
@@ -757,6 +774,7 @@ private fun StepsMetricCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val healthColors = MaterialTheme.healthColors
     val goalSteps = 8000
     val progress = (steps.toFloat() / goalSteps.toFloat()).coerceIn(0f, 1f)
 
@@ -771,19 +789,19 @@ private fun StepsMetricCard(
         ) {
             MetricIconBadge(
                 icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                tint = StepsAccent,
-                backgroundColor = StepsSoftBg
+                tint = healthColors.stepsAccent,
+                backgroundColor = healthColors.stepsSoftBg
             )
             Text(
                 text = "${(progress * 100).toInt()}%",
                 style = MaterialTheme.typography.labelMedium,
-                color = StepsAccent,
+                color = healthColors.stepsAccent,
                 fontWeight = FontWeight.SemiBold
             )
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "今日步数",
+            text = stringResource(R.string.today_steps_title),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -801,13 +819,13 @@ private fun StepsMetricCard(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
-            color = StepsAccent,
-            trackColor = StepsSoftBg,
+            color = healthColors.stepsAccent,
+            trackColor = healthColors.stepsSoftBg,
             strokeCap = StrokeCap.Round
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "目标 8,000 步",
+            text = stringResource(R.string.today_steps_goal),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -820,15 +838,16 @@ private fun SleepMetricCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val healthColors = MaterialTheme.healthColors
     val hours = sleepMinutes / 60
     val mins = sleepMinutes % 60
     val totalHoursFloat = sleepMinutes / 60f
 
     val statusLabel = when {
-        totalHoursFloat >= 7.5f -> "恢复充足"
-        totalHoursFloat >= 6.5f -> "基本良好"
-        sleepMinutes > 0 -> "睡眠偏短"
-        else -> "未记录"
+        totalHoursFloat >= 7.5f -> stringResource(R.string.sleep_status_great)
+        totalHoursFloat >= 6.5f -> stringResource(R.string.sleep_status_good)
+        sleepMinutes > 0 -> stringResource(R.string.sleep_status_short)
+        else -> stringResource(R.string.sleep_status_none)
     }
     val progress = (totalHoursFloat / 8f).coerceIn(0f, 1f)
 
@@ -843,63 +862,38 @@ private fun SleepMetricCard(
         ) {
             MetricIconBadge(
                 icon = Icons.Rounded.Bedtime,
-                tint = SleepAccent,
-                backgroundColor = SleepSoftBg
+                tint = healthColors.sleepAccent,
+                backgroundColor = healthColors.sleepSoftBg
             )
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = SleepSoftBg
+                color = healthColors.sleepSoftBg
             ) {
                 Text(
                     text = statusLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = SleepAccent,
+                    color = healthColors.sleepAccent,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "睡眠时长",
+            text = stringResource(R.string.sleep_duration_title),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(2.dp))
-        if (sleepMinutes > 0) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = "$hours",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "小时",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, end = 4.dp, bottom = 3.dp)
-                )
-                Text(
-                    text = "$mins",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "分",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 3.dp)
-                )
-            }
-        } else {
-            Text(
-                text = "--",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        Text(
+            text = if (sleepMinutes > 0) {
+                stringResource(R.string.sleep_duration_hm, hours, mins)
+            } else {
+                "--"
+            },
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
         Spacer(modifier = Modifier.height(10.dp))
         LinearProgressIndicator(
             progress = { progress },
@@ -907,13 +901,13 @@ private fun SleepMetricCard(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp)),
-            color = SleepAccent,
-            trackColor = SleepSoftBg,
+            color = healthColors.sleepAccent,
+            trackColor = healthColors.sleepSoftBg,
             strokeCap = StrokeCap.Round
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "建议 7小时30分–8小时30分",
+            text = stringResource(R.string.sleep_goal_hint),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -926,11 +920,12 @@ private fun RestingHeartRateCompactCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val healthColors = MaterialTheme.healthColors
     val badgeText = when {
-        rhrBpm == null -> "未同步"
-        rhrBpm <= 58 -> "恢复极佳"
-        rhrBpm <= 72 -> "状态平稳"
-        else -> "偏高"
+        rhrBpm == null -> stringResource(R.string.rhr_badge_none)
+        rhrBpm <= 58 -> stringResource(R.string.rhr_badge_great)
+        rhrBpm <= 72 -> stringResource(R.string.rhr_badge_normal)
+        else -> stringResource(R.string.rhr_badge_high)
     }
 
     HealthCard(
@@ -944,24 +939,24 @@ private fun RestingHeartRateCompactCard(
         ) {
             MetricIconBadge(
                 icon = Icons.Rounded.Favorite,
-                tint = BurnAccent,
-                backgroundColor = BurnSoftBg
+                tint = healthColors.burnAccent,
+                backgroundColor = healthColors.burnSoftBg
             )
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = BurnSoftBg
+                color = healthColors.burnSoftBg
             ) {
                 Text(
                     text = badgeText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = BurnAccent,
+                    color = healthColors.burnAccent,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "静息心率",
+            text = stringResource(R.string.rhr_title),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -975,7 +970,7 @@ private fun RestingHeartRateCompactCard(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "bpm",
+                text = stringResource(R.string.unit_bpm),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 3.dp)
@@ -983,7 +978,7 @@ private fun RestingHeartRateCompactCard(
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "反映睡眠与心肺恢复",
+            text = stringResource(R.string.rhr_subtitle),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -998,11 +993,16 @@ private fun BodyBatteryHrvCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val healthColors = MaterialTheme.healthColors
     val bbProgress = ((bodyBattery ?: 0) / 100f).coerceIn(0f, 1f)
     val hrvLabel = when {
-        hrvMs != null && !hrvStatus.isNullOrBlank() -> "HRV ${hrvMs}ms · $hrvStatus"
-        hrvMs != null -> "HRV ${hrvMs} ms"
-        else -> "HRV 待同步"
+        hrvMs != null && !hrvStatus.isNullOrBlank() -> stringResource(
+            R.string.hrv_with_status,
+            hrvMs,
+            hrvStatus
+        )
+        hrvMs != null -> stringResource(R.string.hrv_value_only, hrvMs)
+        else -> stringResource(R.string.hrv_pending)
     }
 
     HealthCard(
@@ -1016,24 +1016,24 @@ private fun BodyBatteryHrvCard(
         ) {
             MetricIconBadge(
                 icon = Icons.Rounded.BatteryChargingFull,
-                tint = ProteinAccent,
-                backgroundColor = ProteinSoftBg
+                tint = healthColors.proteinAccent,
+                backgroundColor = healthColors.proteinSoftBg
             )
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = ProteinSoftBg
+                color = healthColors.proteinSoftBg
             ) {
                 Text(
                     text = if (bodyBattery != null) "${bodyBattery}%" else "Garmin",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ProteinAccent,
+                    color = healthColors.proteinAccent,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "身体电量 / HRV",
+            text = stringResource(R.string.bb_hrv_title),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -1060,8 +1060,8 @@ private fun BodyBatteryHrvCard(
                 .fillMaxWidth()
                 .height(5.dp)
                 .clip(RoundedCornerShape(3.dp)),
-            color = ProteinAccent,
-            trackColor = ProteinSoftBg,
+            color = healthColors.proteinAccent,
+            trackColor = healthColors.proteinSoftBg,
             strokeCap = StrokeCap.Round
         )
         Spacer(modifier = Modifier.height(6.dp))
@@ -1080,6 +1080,8 @@ private fun TodayBasicMacrosCard(
     onOpenAiChat: () -> Unit,
     onOpenNutrition: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+
     HealthCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onOpenNutrition
@@ -1090,7 +1092,7 @@ private fun TodayBasicMacrosCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "三大营养素进度",
+                text = stringResource(R.string.today_macros_title),
                 style = MaterialTheme.typography.titleMedium
             )
             TextButton(onClick = onOpenAiChat) {
@@ -1100,31 +1102,31 @@ private fun TodayBasicMacrosCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("AI 记一餐")
+                Text(stringResource(R.string.today_ai_log_meal))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MacroProgressBar(
-                label = "碳水化合物",
+                label = stringResource(R.string.macro_carbs),
                 currentGrams = uiState.consumedCarbs,
                 targetGrams = uiState.targetCarbs,
-                accentColor = CarbsAccent,
-                trackColor = CarbsSoftBg
+                accentColor = healthColors.carbsAccent,
+                trackColor = healthColors.carbsSoftBg
             )
             MacroProgressBar(
-                label = "蛋白质",
+                label = stringResource(R.string.macro_protein),
                 currentGrams = uiState.consumedProtein,
                 targetGrams = uiState.targetProtein,
-                accentColor = ProteinAccent,
-                trackColor = ProteinSoftBg
+                accentColor = healthColors.proteinAccent,
+                trackColor = healthColors.proteinSoftBg
             )
             MacroProgressBar(
-                label = "脂肪",
+                label = stringResource(R.string.macro_fat),
                 currentGrams = uiState.consumedFat,
                 targetGrams = uiState.targetFat,
-                accentColor = FatAccent,
-                trackColor = FatSoftBg
+                accentColor = healthColors.fatAccent,
+                trackColor = healthColors.fatSoftBg
             )
         }
         Spacer(modifier = Modifier.height(14.dp))

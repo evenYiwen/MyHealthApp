@@ -36,19 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.local.MicronutrientTotals
-import com.example.myhealthapp.ui.theme.BurnAccent
-import com.example.myhealthapp.ui.theme.CarbsAccent
-import com.example.myhealthapp.ui.theme.FatAccent
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.ProteinAccent
-import com.example.myhealthapp.ui.theme.SleepAccent
-import com.example.myhealthapp.ui.theme.SleepSoftBg
-import com.example.myhealthapp.ui.theme.StepsAccent
+import com.example.myhealthapp.ui.theme.healthColors
 import java.util.Locale
 
 fun formatUpToTwoDecimals(value: Double): String {
@@ -64,22 +58,23 @@ fun formatUpToTwoDecimals(value: Double): String {
  * - FoodEntryEditDialog (custom food create/edit & manual entry)
  * - AiNutritionChatScreen's EditableFoodConfirmationCard (both read-only pills and inline edit mode)
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CollapsibleFullSpectrumPanel(
     micros: MicronutrientTotals,
     isEditing: Boolean,
     initialExpanded: Boolean = false,
-    headerTitle: String = "完整微量元素与脂肪酸明细",
+    headerTitle: String? = null,
     onMicrosChange: (MicronutrientTotals) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val resolvedHeader = headerTitle ?: stringResource(R.string.full_spectrum_default_header)
     var expanded by remember { mutableStateOf(initialExpanded) }
+    val healthColors = MaterialTheme.healthColors
 
     Column(modifier = modifier.fillMaxWidth()) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = SleepSoftBg.copy(alpha = 0.6f),
+            color = healthColors.sleepSoftBg.copy(alpha = 0.7f),
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
@@ -92,25 +87,32 @@ fun CollapsibleFullSpectrumPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Science,
                         contentDescription = null,
-                        tint = SleepAccent,
+                        tint = healthColors.sleepAccent,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (expanded) "收起$headerTitle" else headerTitle,
+                        text = if (expanded) {
+                            stringResource(R.string.panel_collapse_prefix, resolvedHeader)
+                        } else {
+                            stringResource(R.string.panel_expand_prefix, resolvedHeader)
+                        },
                         style = MaterialTheme.typography.labelMedium,
-                        color = SleepAccent,
+                        color = healthColors.sleepAccent,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = SleepAccent,
+                    tint = healthColors.sleepAccent,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -139,115 +141,120 @@ private fun FullSpectrumEditableFields(
     onMicrosChange: (MicronutrientTotals) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val healthColors = MaterialTheme.healthColors
+    val unitG = stringResource(R.string.unit_g)
+    val unitMg = stringResource(R.string.unit_mg)
+    val unitMcg = stringResource(R.string.unit_mcg)
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Category 1: Fatty Acids, Cholesterol, Fiber & Sugar
-        CategorySubHeader("1. 脂肪酸、胆固醇与碳水细分", FatAccent)
+        CategorySubHeader("1. ${stringResource(R.string.cat_fatty_and_carbs)}", healthColors.fatAccent)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("饱和脂肪 g", micros.saturatedFatG, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_sat_fat)} $unitG", micros.saturatedFatG, {
                 onMicrosChange(micros.copy(saturatedFatG = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("反式脂肪 g", micros.transFatG, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_trans_fat)} $unitG", micros.transFatG, {
                 onMicrosChange(micros.copy(transFatG = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("胆固醇 mg", micros.cholesterolMg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_cholesterol)} $unitMg", micros.cholesterolMg, {
                 onMicrosChange(micros.copy(cholesterolMg = it))
             }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("单不饱和 g", micros.monounsaturatedFatG, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_mufa)} $unitG", micros.monounsaturatedFatG, {
                 onMicrosChange(micros.copy(monounsaturatedFatG = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("多不饱和 g", micros.polyunsaturatedFatG, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_pufa)} $unitG", micros.polyunsaturatedFatG, {
                 onMicrosChange(micros.copy(polyunsaturatedFatG = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("Omega-3 mg", micros.omega3Mg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_omega3)} $unitMg", micros.omega3Mg, {
                 onMicrosChange(micros.copy(omega3Mg = it))
             }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("膳食纤维 g", micros.fiberGrams.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_fiber)} $unitG", micros.fiberGrams.toDouble(), {
                 onMicrosChange(micros.copy(fiberGrams = it.toFloat()))
             }, Modifier.weight(1f))
-            NutrientDecimalField("糖分 g", micros.sugarGrams.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_sugar)} $unitG", micros.sugarGrams.toDouble(), {
                 onMicrosChange(micros.copy(sugarGrams = it.toFloat()))
             }, Modifier.weight(1f))
             Spacer(modifier = Modifier.weight(1f))
         }
 
         // Category 2: 8 Minerals
-        CategorySubHeader("2. 矿物质（8项）", StepsAccent)
+        CategorySubHeader("2. ${stringResource(R.string.cat_minerals_8)}", healthColors.stepsAccent)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("钠 mg", micros.sodiumMg.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_sodium)} $unitMg", micros.sodiumMg.toDouble(), {
                 onMicrosChange(micros.copy(sodiumMg = it.toFloat()))
             }, Modifier.weight(1f))
-            NutrientDecimalField("钾 mg", micros.potassiumMg.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_potassium)} $unitMg", micros.potassiumMg.toDouble(), {
                 onMicrosChange(micros.copy(potassiumMg = it.toFloat()))
             }, Modifier.weight(1f))
-            NutrientDecimalField("钙 mg", micros.calciumMg.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_calcium)} $unitMg", micros.calciumMg.toDouble(), {
                 onMicrosChange(micros.copy(calciumMg = it.toFloat()))
             }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("铁 mg", micros.ironMg.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_iron)} $unitMg", micros.ironMg.toDouble(), {
                 onMicrosChange(micros.copy(ironMg = it.toFloat()))
             }, Modifier.weight(1f))
-            NutrientDecimalField("镁 mg", micros.magnesiumMg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_magnesium)} $unitMg", micros.magnesiumMg, {
                 onMicrosChange(micros.copy(magnesiumMg = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("锌 mg", micros.zincMg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_zinc)} $unitMg", micros.zincMg, {
                 onMicrosChange(micros.copy(zincMg = it))
             }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("磷 mg", micros.phosphorusMg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_phosphorus)} $unitMg", micros.phosphorusMg, {
                 onMicrosChange(micros.copy(phosphorusMg = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("硒 mcg", micros.seleniumMcg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_selenium)} $unitMcg", micros.seleniumMcg, {
                 onMicrosChange(micros.copy(seleniumMcg = it))
             }, Modifier.weight(1f))
             Spacer(modifier = Modifier.weight(1f))
         }
 
         // Category 3: 10 Vitamins
-        CategorySubHeader("3. 维生素（10项）", CarbsAccent)
+        CategorySubHeader("3. ${stringResource(R.string.cat_vitamins_10)}", healthColors.carbsAccent)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("维A mcg", micros.vitaminAMcg.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_a)} $unitMcg", micros.vitaminAMcg.toDouble(), {
                 onMicrosChange(micros.copy(vitaminAMcg = it.toFloat()))
             }, Modifier.weight(1f))
-            NutrientDecimalField("维B1 mg", micros.vitaminB1Mg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_b1)} $unitMg", micros.vitaminB1Mg, {
                 onMicrosChange(micros.copy(vitaminB1Mg = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("维B2 mg", micros.vitaminB2Mg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_b2)} $unitMg", micros.vitaminB2Mg, {
                 onMicrosChange(micros.copy(vitaminB2Mg = it))
             }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("维B6 mg", micros.vitaminB6Mg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_b6)} $unitMg", micros.vitaminB6Mg, {
                 onMicrosChange(micros.copy(vitaminB6Mg = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("维B12 mcg", micros.vitaminB12Mcg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_b12)} $unitMcg", micros.vitaminB12Mcg, {
                 onMicrosChange(micros.copy(vitaminB12Mcg = it))
             }, Modifier.weight(1f))
-            NutrientDecimalField("叶酸 mcg", micros.folateMcg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_folate)} $unitMcg", micros.folateMcg, {
                 onMicrosChange(micros.copy(folateMcg = it))
             }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("维C mg", micros.vitaminCMg.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_c)} $unitMg", micros.vitaminCMg.toDouble(), {
                 onMicrosChange(micros.copy(vitaminCMg = it.toFloat()))
             }, Modifier.weight(1f))
-            NutrientDecimalField("维D mcg", micros.vitaminDMcg.toDouble(), {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_d)} $unitMcg", micros.vitaminDMcg.toDouble(), {
                 onMicrosChange(micros.copy(vitaminDMcg = it.toFloat()))
             }, Modifier.weight(1f))
-            NutrientDecimalField("维E mg", micros.vitaminEMg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_e)} $unitMg", micros.vitaminEMg, {
                 onMicrosChange(micros.copy(vitaminEMg = it))
             }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NutrientDecimalField("维K mcg", micros.vitaminKMcg, {
+            NutrientDecimalField("${stringResource(R.string.nutrient_vit_k)} $unitMcg", micros.vitaminKMcg, {
                 onMicrosChange(micros.copy(vitaminKMcg = it))
             }, Modifier.weight(1f))
             Spacer(modifier = Modifier.weight(1f))
@@ -262,55 +269,60 @@ private fun FullSpectrumReadOnlyGroups(
     micros: MicronutrientTotals,
     modifier: Modifier = Modifier
 ) {
+    val healthColors = MaterialTheme.healthColors
+    val unitG = stringResource(R.string.unit_g)
+    val unitMg = stringResource(R.string.unit_mg)
+    val unitMcg = stringResource(R.string.unit_mcg)
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CategorySubHeader("脂肪酸、胆固醇与碳水细分", FatAccent)
+        CategorySubHeader(stringResource(R.string.cat_fatty_and_carbs), healthColors.fatAccent)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            ReadOnlyMicroChip("饱和脂肪 ${formatUpToTwoDecimals(micros.saturatedFatG)}g")
-            ReadOnlyMicroChip("反式脂肪 ${formatUpToTwoDecimals(micros.transFatG)}g")
-            ReadOnlyMicroChip("单不饱和 ${formatUpToTwoDecimals(micros.monounsaturatedFatG)}g")
-            ReadOnlyMicroChip("多不饱和 ${formatUpToTwoDecimals(micros.polyunsaturatedFatG)}g")
-            ReadOnlyMicroChip("Omega-3 ${formatUpToTwoDecimals(micros.omega3Mg)}mg")
-            ReadOnlyMicroChip("胆固醇 ${formatUpToTwoDecimals(micros.cholesterolMg)}mg")
-            ReadOnlyMicroChip("膳食纤维 ${formatUpToTwoDecimals(micros.fiberGrams.toDouble())}g")
-            ReadOnlyMicroChip("糖分 ${formatUpToTwoDecimals(micros.sugarGrams.toDouble())}g")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_sat_fat)} ${formatUpToTwoDecimals(micros.saturatedFatG)}$unitG")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_trans_fat)} ${formatUpToTwoDecimals(micros.transFatG)}$unitG")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_mufa)} ${formatUpToTwoDecimals(micros.monounsaturatedFatG)}$unitG")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_pufa)} ${formatUpToTwoDecimals(micros.polyunsaturatedFatG)}$unitG")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_omega3)} ${formatUpToTwoDecimals(micros.omega3Mg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_cholesterol)} ${formatUpToTwoDecimals(micros.cholesterolMg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_fiber)} ${formatUpToTwoDecimals(micros.fiberGrams.toDouble())}$unitG")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_sugar)} ${formatUpToTwoDecimals(micros.sugarGrams.toDouble())}$unitG")
         }
 
-        CategorySubHeader("矿物质（8项）", StepsAccent)
+        CategorySubHeader(stringResource(R.string.cat_minerals_8), healthColors.stepsAccent)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            ReadOnlyMicroChip("钠 ${formatUpToTwoDecimals(micros.sodiumMg.toDouble())}mg")
-            ReadOnlyMicroChip("钾 ${formatUpToTwoDecimals(micros.potassiumMg.toDouble())}mg")
-            ReadOnlyMicroChip("钙 ${formatUpToTwoDecimals(micros.calciumMg.toDouble())}mg")
-            ReadOnlyMicroChip("铁 ${formatUpToTwoDecimals(micros.ironMg.toDouble())}mg")
-            ReadOnlyMicroChip("镁 ${formatUpToTwoDecimals(micros.magnesiumMg)}mg")
-            ReadOnlyMicroChip("锌 ${formatUpToTwoDecimals(micros.zincMg)}mg")
-            ReadOnlyMicroChip("磷 ${formatUpToTwoDecimals(micros.phosphorusMg)}mg")
-            ReadOnlyMicroChip("硒 ${formatUpToTwoDecimals(micros.seleniumMcg)}mcg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_sodium)} ${formatUpToTwoDecimals(micros.sodiumMg.toDouble())}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_potassium)} ${formatUpToTwoDecimals(micros.potassiumMg.toDouble())}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_calcium)} ${formatUpToTwoDecimals(micros.calciumMg.toDouble())}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_iron)} ${formatUpToTwoDecimals(micros.ironMg.toDouble())}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_magnesium)} ${formatUpToTwoDecimals(micros.magnesiumMg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_zinc)} ${formatUpToTwoDecimals(micros.zincMg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_phosphorus)} ${formatUpToTwoDecimals(micros.phosphorusMg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_selenium)} ${formatUpToTwoDecimals(micros.seleniumMcg)}$unitMcg")
         }
 
-        CategorySubHeader("维生素（10项）", CarbsAccent)
+        CategorySubHeader(stringResource(R.string.cat_vitamins_10), healthColors.carbsAccent)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            ReadOnlyMicroChip("维A ${formatUpToTwoDecimals(micros.vitaminAMcg.toDouble())}mcg")
-            ReadOnlyMicroChip("维B1 ${formatUpToTwoDecimals(micros.vitaminB1Mg)}mg")
-            ReadOnlyMicroChip("维B2 ${formatUpToTwoDecimals(micros.vitaminB2Mg)}mg")
-            ReadOnlyMicroChip("维B6 ${formatUpToTwoDecimals(micros.vitaminB6Mg)}mg")
-            ReadOnlyMicroChip("维B12 ${formatUpToTwoDecimals(micros.vitaminB12Mcg)}mcg")
-            ReadOnlyMicroChip("叶酸 ${formatUpToTwoDecimals(micros.folateMcg)}mcg")
-            ReadOnlyMicroChip("维C ${formatUpToTwoDecimals(micros.vitaminCMg.toDouble())}mg")
-            ReadOnlyMicroChip("维D ${formatUpToTwoDecimals(micros.vitaminDMcg.toDouble())}mcg")
-            ReadOnlyMicroChip("维E ${formatUpToTwoDecimals(micros.vitaminEMg)}mg")
-            ReadOnlyMicroChip("维K ${formatUpToTwoDecimals(micros.vitaminKMcg)}mcg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_a)} ${formatUpToTwoDecimals(micros.vitaminAMcg.toDouble())}$unitMcg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_b1)} ${formatUpToTwoDecimals(micros.vitaminB1Mg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_b2)} ${formatUpToTwoDecimals(micros.vitaminB2Mg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_b6)} ${formatUpToTwoDecimals(micros.vitaminB6Mg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_b12)} ${formatUpToTwoDecimals(micros.vitaminB12Mcg)}$unitMcg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_folate)} ${formatUpToTwoDecimals(micros.folateMcg)}$unitMcg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_c)} ${formatUpToTwoDecimals(micros.vitaminCMg.toDouble())}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_d)} ${formatUpToTwoDecimals(micros.vitaminDMcg.toDouble())}$unitMcg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_e)} ${formatUpToTwoDecimals(micros.vitaminEMg)}$unitMg")
+            ReadOnlyMicroChip("${stringResource(R.string.nutrient_vit_k)} ${formatUpToTwoDecimals(micros.vitaminKMcg)}$unitMcg")
         }
     }
 }
@@ -324,6 +336,10 @@ fun CollapsibleTodayFullSpectrumProgress(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val healthColors = MaterialTheme.healthColors
+    val unitG = stringResource(R.string.unit_g)
+    val unitMg = stringResource(R.string.unit_mg)
+    val unitMcg = stringResource(R.string.unit_mcg)
 
     data class CompactTarget(
         val label: String,
@@ -334,44 +350,46 @@ fun CollapsibleTodayFullSpectrumProgress(
     )
 
     val fattyGroup = listOf(
-        CompactTarget("饱和脂肪 (上限)", micros.saturatedFatG, 20.0, "g", isUpperLimit = true),
-        CompactTarget("反式脂肪 (上限)", micros.transFatG, 2.0, "g", isUpperLimit = true),
-        CompactTarget("单不饱和脂肪", micros.monounsaturatedFatG, 25.0, "g"),
-        CompactTarget("多不饱和脂肪", micros.polyunsaturatedFatG, 18.0, "g"),
-        CompactTarget("Omega-3", micros.omega3Mg, 1100.0, "mg"),
-        CompactTarget("胆固醇 (上限)", micros.cholesterolMg, 300.0, "mg", isUpperLimit = true),
-        CompactTarget("膳食纤维", micros.fiberGrams.toDouble(), 25.0, "g"),
-        CompactTarget("糖分 (上限)", micros.sugarGrams.toDouble(), 30.0, "g", isUpperLimit = true)
+        CompactTarget(stringResource(R.string.nutrient_sat_fat_limit), micros.saturatedFatG, 20.0, unitG, isUpperLimit = true),
+        CompactTarget(stringResource(R.string.nutrient_trans_fat_limit), micros.transFatG, 2.0, unitG, isUpperLimit = true),
+        CompactTarget(stringResource(R.string.nutrient_mufa), micros.monounsaturatedFatG, 25.0, unitG),
+        CompactTarget(stringResource(R.string.nutrient_pufa), micros.polyunsaturatedFatG, 18.0, unitG),
+        CompactTarget(stringResource(R.string.nutrient_omega3), micros.omega3Mg, 1100.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_cholesterol_limit), micros.cholesterolMg, 300.0, unitMg, isUpperLimit = true),
+        CompactTarget(stringResource(R.string.nutrient_fiber), micros.fiberGrams.toDouble(), 25.0, unitG),
+        CompactTarget(stringResource(R.string.nutrient_sugar_limit), micros.sugarGrams.toDouble(), 30.0, unitG, isUpperLimit = true)
     )
 
     val mineralGroup = listOf(
-        CompactTarget("钠 (上限)", micros.sodiumMg.toDouble(), 2300.0, "mg", isUpperLimit = true),
-        CompactTarget("钾", micros.potassiumMg.toDouble(), 3500.0, "mg"),
-        CompactTarget("钙", micros.calciumMg.toDouble(), 1000.0, "mg"),
-        CompactTarget("铁", micros.ironMg.toDouble(), 18.0, "mg"),
-        CompactTarget("镁", micros.magnesiumMg, 330.0, "mg"),
-        CompactTarget("锌", micros.zincMg, 11.0, "mg"),
-        CompactTarget("磷", micros.phosphorusMg, 700.0, "mg"),
-        CompactTarget("硒", micros.seleniumMcg, 60.0, "mcg")
+        CompactTarget(stringResource(R.string.nutrient_sodium_limit), micros.sodiumMg.toDouble(), 2300.0, unitMg, isUpperLimit = true),
+        CompactTarget(stringResource(R.string.nutrient_potassium), micros.potassiumMg.toDouble(), 3500.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_calcium), micros.calciumMg.toDouble(), 1000.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_iron), micros.ironMg.toDouble(), 18.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_magnesium), micros.magnesiumMg, 330.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_zinc), micros.zincMg, 11.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_phosphorus), micros.phosphorusMg, 700.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_selenium), micros.seleniumMcg, 60.0, unitMcg)
     )
 
     val vitaminGroup = listOf(
-        CompactTarget("维生素 A", micros.vitaminAMcg.toDouble(), 800.0, "mcg"),
-        CompactTarget("维生素 B1", micros.vitaminB1Mg, 1.3, "mg"),
-        CompactTarget("维生素 B2", micros.vitaminB2Mg, 1.3, "mg"),
-        CompactTarget("维生素 B6", micros.vitaminB6Mg, 1.4, "mg"),
-        CompactTarget("维生素 B12", micros.vitaminB12Mcg, 2.4, "mcg"),
-        CompactTarget("叶酸", micros.folateMcg, 400.0, "mcg"),
-        CompactTarget("维生素 C", micros.vitaminCMg.toDouble(), 100.0, "mg"),
-        CompactTarget("维生素 D", micros.vitaminDMcg.toDouble(), 15.0, "mcg"),
-        CompactTarget("维生素 E", micros.vitaminEMg, 14.0, "mg"),
-        CompactTarget("维生素 K", micros.vitaminKMcg, 80.0, "mcg")
+        CompactTarget(stringResource(R.string.nutrient_vit_a), micros.vitaminAMcg.toDouble(), 800.0, unitMcg),
+        CompactTarget(stringResource(R.string.nutrient_vit_b1), micros.vitaminB1Mg, 1.3, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_vit_b2), micros.vitaminB2Mg, 1.3, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_vit_b6), micros.vitaminB6Mg, 1.4, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_vit_b12), micros.vitaminB12Mcg, 2.4, unitMcg),
+        CompactTarget(stringResource(R.string.nutrient_folate), micros.folateMcg, 400.0, unitMcg),
+        CompactTarget(stringResource(R.string.nutrient_vit_c), micros.vitaminCMg.toDouble(), 100.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_vit_d), micros.vitaminDMcg.toDouble(), 15.0, unitMcg),
+        CompactTarget(stringResource(R.string.nutrient_vit_e), micros.vitaminEMg, 14.0, unitMg),
+        CompactTarget(stringResource(R.string.nutrient_vit_k), micros.vitaminKMcg, 80.0, unitMcg)
     )
+
+    val baseTitle = stringResource(R.string.full_spectrum_default_header)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = SleepSoftBg.copy(alpha = 0.6f),
+            color = healthColors.sleepSoftBg.copy(alpha = 0.7f),
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
@@ -384,25 +402,32 @@ fun CollapsibleTodayFullSpectrumProgress(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Science,
                         contentDescription = null,
-                        tint = SleepAccent,
+                        tint = healthColors.sleepAccent,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (expanded) "收起完整微量元素与脂肪酸明细" else "展开完整微量元素与脂肪酸明细",
+                        text = if (expanded) {
+                            stringResource(R.string.panel_collapse_prefix, baseTitle)
+                        } else {
+                            stringResource(R.string.panel_expand_prefix, baseTitle)
+                        },
                         style = MaterialTheme.typography.labelMedium,
-                        color = SleepAccent,
+                        color = healthColors.sleepAccent,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = SleepAccent,
+                    tint = healthColors.sleepAccent,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -415,21 +440,21 @@ fun CollapsibleTodayFullSpectrumProgress(
                     .padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CategorySubHeader("脂肪酸、胆固醇与碳水细分", FatAccent)
+                CategorySubHeader(stringResource(R.string.cat_fatty_and_carbs), healthColors.fatAccent)
                 fattyGroup.forEach { item ->
-                    CompactProgressRow(item.label, item.current, item.target, item.unit, FatAccent, item.isUpperLimit)
+                    CompactProgressRow(item.label, item.current, item.target, item.unit, healthColors.fatAccent, item.isUpperLimit)
                 }
 
-                HorizontalDivider(color = HealthOutlineVariant)
-                CategorySubHeader("矿物质（8项）", StepsAccent)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CategorySubHeader(stringResource(R.string.cat_minerals_8), healthColors.stepsAccent)
                 mineralGroup.forEach { item ->
-                    CompactProgressRow(item.label, item.current, item.target, item.unit, StepsAccent, item.isUpperLimit)
+                    CompactProgressRow(item.label, item.current, item.target, item.unit, healthColors.stepsAccent, item.isUpperLimit)
                 }
 
-                HorizontalDivider(color = HealthOutlineVariant)
-                CategorySubHeader("维生素（10项）", CarbsAccent)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CategorySubHeader(stringResource(R.string.cat_vitamins_10), healthColors.carbsAccent)
                 vitaminGroup.forEach { item ->
-                    CompactProgressRow(item.label, item.current, item.target, item.unit, ProteinAccent, item.isUpperLimit)
+                    CompactProgressRow(item.label, item.current, item.target, item.unit, healthColors.proteinAccent, item.isUpperLimit)
                 }
             }
         }
@@ -445,9 +470,10 @@ private fun CompactProgressRow(
     accent: Color,
     isUpperLimit: Boolean
 ) {
+    val burnAccent = MaterialTheme.healthColors.burnAccent
     val progress = if (target > 0.0) (current / target).toFloat().coerceIn(0f, 1f) else 0f
     val over = isUpperLimit && current > target
-    val color = if (over) BurnAccent else accent
+    val color = if (over) burnAccent else accent
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -463,7 +489,7 @@ private fun CompactProgressRow(
             Text(
                 text = "${formatUpToTwoDecimals(current)} / ${formatUpToTwoDecimals(target)} $unit",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (over) BurnAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (over) burnAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
         }

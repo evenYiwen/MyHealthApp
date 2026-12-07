@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.backup.BackupPayload
 import com.example.myhealthapp.data.backup.BackupSerializer
 import com.example.myhealthapp.data.local.CustomFoodEntity
@@ -22,6 +23,7 @@ import com.example.myhealthapp.data.remote.ParsedNutritionLabel
 import com.example.myhealthapp.data.repository.DailyTrendPoint
 import com.example.myhealthapp.data.repository.HealthRepository
 import com.example.myhealthapp.data.repository.PeriodPrecheckStats
+import com.example.myhealthapp.util.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -105,11 +107,13 @@ data class TodaySummaryUiState(
 data class ChatMessage(
     val id: String = UUID.randomUUID().toString(),
     val isUser: Boolean,
-    val text: String,
+    val text: String = "",
     val imageUri: String? = null,
     val timestamp: Long = System.currentTimeMillis(),
     val parsedFoods: List<ParsedFoodItem> = emptyList(),
-    val isError: Boolean = false
+    val isError: Boolean = false,
+    val isGreeting: Boolean = false,
+    val isImageOnlyDefaultPrompt: Boolean = false
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -149,14 +153,14 @@ class HealthViewModel(
     private val _garminSyncState = MutableStateFlow(GarminSyncUiState())
     val garminSyncState: StateFlow<GarminSyncUiState> = _garminSyncState.asStateFlow()
 
-    private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
+    private val _snackbarEvents = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
+    val snackbarEvents: SharedFlow<UiText> = _snackbarEvents.asSharedFlow()
 
     private val _chatMessages = MutableStateFlow(
         listOf(
             ChatMessage(
                 isUser = false,
-                text = "你好！我是你的 AI 饮食记账助手。发一张食物照片，或告诉我你吃了什么（比如「晚饭吃了两块三文鱼和一碗紫米饭」），我会同步估算热量、三大营养素以及 9 项微量元素，还能一键收藏进你的常用食物库。"
+                isGreeting = true
             )
         )
     )
@@ -288,9 +292,6 @@ class HealthViewModel(
         syncAndAdviceFlow
     ) { foods, activity, adviceEntity, settings, statusTriple ->
         val (adviceLoading, adviceError, garminState) = statusTriple
-        val todayFormatted = LocalDate.now()
-            .format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.SIMPLIFIED_CHINESE))
-
         val effectiveSleepMin = when {
             (activity?.sleepMinutes ?: 0) > 0 -> activity!!.sleepMinutes
             (activity?.sleepHours ?: 0.0) > 0.0 -> ((activity!!.sleepHours) * 60.0).toInt()
@@ -298,7 +299,7 @@ class HealthViewModel(
         }
 
         TodaySummaryUiState(
-            dateDisplay = todayFormatted,
+            dateDisplay = repository.todayDate(),
             consumedCalories = foods.sumOf { it.calories },
             targetCalories = settings.targetCalories,
             consumedCarbs = foods.sumOf { it.carbs },
@@ -355,7 +356,17 @@ class HealthViewModel(
             _garminSyncState.update {
                 it.copy(errorMessage = null, warningMessage = null, diagnostics = null)
             }
-            _snackbarEvents.tryEmit("已切换至 Garmin ${region.displayLabel}（旧 Token 缓存已清理）")
+            val regionNameRes = if (region == GarminServerRegion.CHINA) {
+                R.string.garmin_region_china
+            } else {
+                R.string.garmin_region_global
+            }
+            _snackbarEvents.tryEmit(
+                UiText.StringResource(
+                    R.string.msg_garmin_switched,
+                    listOf(UiText.StringResource(regionNameRes))
+                )
+            )
         }
     }
 
@@ -363,11 +374,21 @@ class HealthViewModel(
         viewModelScope.launch {
             repository.saveGarminConfig(apiKey, region)
             _garminSyncState.update { it.copy(errorMessage = null, warningMessage = null) }
+            val regionNameRes = if (region == GarminServerRegion.CHINA) {
+                R.string.garmin_region_china
+            } else {
+                R.string.garmin_region_global
+            }
             if (apiKey.isNotBlank()) {
-                _snackbarEvents.tryEmit("Garmin ${region.shortLabel} 配置已保存，正在重新兑换 Token 并拉取数据…")
+                _snackbarEvents.tryEmit(
+                    UiText.StringResource(
+                        R.string.msg_garmin_saved_syncing,
+                        listOf(UiText.StringResource(regionNameRes))
+                    )
+                )
                 syncFromGarminInternal(silent = false, forceRefreshToken = true)
             } else {
-                _snackbarEvents.tryEmit("Garmin 配置已保存")
+                _snackbarEvents.tryEmit(UiText.StringResource(R.string.msg_garmin_saved))
             }
         }
     }
@@ -417,15 +438,18 @@ class HealthViewModel(
             }
             if (!silent) {
                 val sleepStr = if (activity.sleepMinutes > 0) {
-                    " · 睡眠 ${activity.sleepMinutes / 60}h${activity.sleepMinutes % 60}m"
+                    " · ${activity.sleepMinutes / 60}h${activity.sleepMinutes % 60}m"
                 } else ""
-                val rhrStr = activity.restingHeartRateBpm?.let { " · 静息心率 ${it}bpm" } ?: ""
+                val rhrStr = activity.restingHeartRateBpm?.let { " · RHR ${it}bpm" } ?: ""
                 _snackbarEvents.tryEmit(
-                    "Garmin 同步完成：${activity.steps}步 · 消耗 ${activity.activeBurnKcal}kcal$sleepStr$rhrStr"
+                    UiText.StringResource(
+                        R.string.msg_garmin_synced,
+                        listOf(activity.steps, activity.activeBurnKcal, sleepStr, rhrStr)
+                    )
                 )
             }
         } else {
-            val msg = outcome.errorMessage ?: "Garmin Personal API 请求失败"
+            val msg = outcome.errorMessage
             _garminSyncState.update {
                 it.copy(
                     isSyncing = false,
@@ -435,7 +459,10 @@ class HealthViewModel(
                 )
             }
             if (!silent) {
-                _snackbarEvents.tryEmit(msg)
+                _snackbarEvents.tryEmit(
+                    if (!msg.isNullOrBlank()) UiText.DynamicString(msg)
+                    else UiText.StringResource(R.string.msg_garmin_failed)
+                )
             }
         }
     }
@@ -461,9 +488,12 @@ class HealthViewModel(
             }
             val result = repository.refreshDailyCoachAdvice()
             result.onFailure { throwable ->
-                val message = throwable.message ?: "生成建议失败，请检查网络或 API Key"
+                val message = throwable.message
                 _adviceError.value = message
-                _snackbarEvents.tryEmit(message)
+                _snackbarEvents.tryEmit(
+                    if (!message.isNullOrBlank()) UiText.DynamicString(message)
+                    else UiText.StringResource(R.string.msg_advice_failed)
+                )
             }
             _isRefreshingAdvice.value = false
         }
@@ -479,16 +509,19 @@ class HealthViewModel(
     ) {
         viewModelScope.launch {
             repository.saveTodayActivity(activeBurnKcal, steps, sleepHours, restingHeartRateBpm)
-            _snackbarEvents.tryEmit("今日活动与体征数据已更新")
+            _snackbarEvents.tryEmit(UiText.StringResource(R.string.msg_activity_updated))
         }
     }
 
     fun simulateTodayActivity() {
         viewModelScope.launch {
             val updated: DailyActivityEntity = repository.simulateTodayActivity()
-            val rhr = updated.restingHeartRateBpm?.let { " · 静息心率 ${it}bpm" } ?: ""
+            val rhr = updated.restingHeartRateBpm?.let { " · RHR ${it}bpm" } ?: ""
             _snackbarEvents.tryEmit(
-                "已同步模拟数据：消耗 ${updated.activeBurnKcal} kcal · ${updated.steps} 步 · 睡眠 ${updated.sleepHours}h$rhr"
+                UiText.StringResource(
+                    R.string.msg_activity_simulated,
+                    listOf(updated.activeBurnKcal, updated.steps, updated.sleepHours.toString(), rhr)
+                )
             )
         }
     }
@@ -529,8 +562,12 @@ class HealthViewModel(
         }.getOrElse { System.currentTimeMillis() }
     }
 
-    private fun dateSnackbarLabel(dateIso: String): String {
-        return if (dateIso == repository.todayDate()) "今日饮食" else "$dateIso 饮食"
+    private fun dateTargetUiText(dateIso: String): UiText {
+        return if (dateIso == repository.todayDate()) {
+            UiText.StringResource(R.string.nutrition_target_today)
+        } else {
+            UiText.StringResource(R.string.nutrition_target_date, listOf(dateIso))
+        }
     }
 
     private fun aggregateMicronutrients(entries: List<FoodEntryEntity>): MicronutrientTotals {
@@ -617,14 +654,21 @@ class HealthViewModel(
                 source = "MANUAL"
             )
             repository.addFoodEntry(entry)
-            _snackbarEvents.tryEmit("已记录「${entry.name}」至${dateSnackbarLabel(entry.date)} (+${entry.calories} kcal)")
+            _snackbarEvents.tryEmit(
+                UiText.StringResource(
+                    R.string.msg_manual_food_logged,
+                    listOf(entry.name, dateTargetUiText(entry.date), entry.calories)
+                )
+            )
         }
     }
 
     fun updateFoodEntry(entry: FoodEntryEntity) {
         viewModelScope.launch {
             repository.updateFoodEntry(entry)
-            _snackbarEvents.tryEmit("已更新「${entry.name}」")
+            _snackbarEvents.tryEmit(
+                UiText.StringResource(R.string.msg_food_updated, listOf(entry.name))
+            )
         }
     }
 
@@ -660,15 +704,21 @@ class HealthViewModel(
                         _scannedLabelDraft.value = parsed
                     },
                     onFailure = { err ->
-                        val msg = err.message ?: "营养成分表识别失败，请重拍更清晰的照片"
+                        val msg = err.message
                         _labelScanError.value = msg
-                        _snackbarEvents.tryEmit(msg)
+                        _snackbarEvents.tryEmit(
+                            if (!msg.isNullOrBlank()) UiText.DynamicString(msg)
+                            else UiText.StringResource(R.string.msg_label_scan_failed)
+                        )
                     }
                 )
             } catch (e: Exception) {
-                val msg = e.message ?: "读取营养成分表照片失败"
+                val msg = e.message
                 _labelScanError.value = msg
-                _snackbarEvents.tryEmit(msg)
+                _snackbarEvents.tryEmit(
+                    if (!msg.isNullOrBlank()) UiText.DynamicString(msg)
+                    else UiText.StringResource(R.string.msg_label_read_failed)
+                )
             } finally {
                 _isScanningLabel.value = false
             }
@@ -741,11 +791,20 @@ class HealthViewModel(
                     targetDate = targetDate,
                     timestamp = resolveTimestampForDate(targetDate)
                 )
-                _snackbarEvents.tryEmit("已保存「${food.name}」至食物库并记入${dateSnackbarLabel(targetDate)}")
+                _snackbarEvents.tryEmit(
+                    UiText.StringResource(
+                        R.string.msg_custom_food_saved_logged,
+                        listOf(food.name, dateTargetUiText(targetDate))
+                    )
+                )
             } else if (editingId != 0L) {
-                _snackbarEvents.tryEmit("已更新常用食物「${food.name}」")
+                _snackbarEvents.tryEmit(
+                    UiText.StringResource(R.string.msg_custom_food_updated, listOf(food.name))
+                )
             } else {
-                _snackbarEvents.tryEmit("已将「${food.name}」保存到我的常用食物库")
+                _snackbarEvents.tryEmit(
+                    UiText.StringResource(R.string.msg_custom_food_saved, listOf(food.name))
+                )
             }
         }
     }
@@ -753,7 +812,9 @@ class HealthViewModel(
     fun deleteCustomFood(food: CustomFoodEntity) {
         viewModelScope.launch {
             repository.deleteCustomFood(food)
-            _snackbarEvents.tryEmit("已从常用食物库移除「${food.name}」")
+            _snackbarEvents.tryEmit(
+                UiText.StringResource(R.string.msg_custom_food_deleted, listOf(food.name))
+            )
         }
     }
 
@@ -767,7 +828,10 @@ class HealthViewModel(
                 timestamp = resolveTimestampForDate(targetDate)
             )
             _snackbarEvents.tryEmit(
-                "已从食物库记入「${entry.name}」至${dateSnackbarLabel(targetDate)} (+${entry.calories} kcal)"
+                UiText.StringResource(
+                    R.string.msg_custom_food_logged,
+                    listOf(entry.name, dateTargetUiText(targetDate), entry.calories)
+                )
             )
         }
     }
@@ -783,11 +847,8 @@ class HealthViewModel(
         if (trimmedText.isEmpty() && imageUri == null) return
         if (_isAnalyzingMeal.value) return
 
-        val userBubbleText = when {
-            trimmedText.isNotEmpty() -> trimmedText
-            imageUri != null -> "帮我识别这张食物照片的热量、宏量与微量营养素"
-            else -> ""
-        }
+        val isImgOnly = trimmedText.isEmpty() && imageUri != null
+        val userBubbleText = if (trimmedText.isNotEmpty()) trimmedText else ""
 
         // Extract at most the last 2 completed text dialogue rounds BEFORE appending the new user message.
         // Never include historical image Base64 data — only text summaries are carried.
@@ -796,7 +857,8 @@ class HealthViewModel(
         val userMessage = ChatMessage(
             isUser = true,
             text = userBubbleText,
-            imageUri = imageUri?.toString()
+            imageUri = imageUri?.toString(),
+            isImageOnlyDefaultPrompt = isImgOnly
         )
         _chatMessages.update { it + userMessage }
 
@@ -885,8 +947,15 @@ class HealthViewModel(
                 repository.saveCustomFood(item.toCustomFoodEntity(cleanName))
             }
             updateParsedFoodItem(messageId, item.copy(isConfirmed = true))
-            val extra = if (item.saveToLibrary) "并收藏到食物库" else ""
-            _snackbarEvents.tryEmit("已将「$cleanName」记入${dateSnackbarLabel(targetDate)}$extra")
+            val extra: Any = if (item.saveToLibrary) {
+                UiText.StringResource(R.string.msg_ai_food_confirmed_lib_suffix)
+            } else ""
+            _snackbarEvents.tryEmit(
+                UiText.StringResource(
+                    R.string.msg_ai_food_confirmed,
+                    listOf(cleanName, dateTargetUiText(targetDate), extra)
+                )
+            )
         }
     }
 
@@ -900,7 +969,7 @@ class HealthViewModel(
             val baseTime = resolveTimestampForDate(targetDate)
             var savedToLibCount = 0
             pending.forEachIndexed { index, item ->
-                val cleanName = item.name.trim().ifBlank { "AI 识别食物" }
+                val cleanName = item.name.trim().ifBlank { "AI Food" }
                 repository.addFoodEntry(
                     item.toFoodEntryEntity(
                         date = targetDate,
@@ -923,8 +992,15 @@ class HealthViewModel(
                     }
                 }
             }
-            val libMsg = if (savedToLibCount > 0) "（含 $savedToLibCount 项收藏至食物库）" else ""
-            _snackbarEvents.tryEmit("已将本餐 ${pending.size} 项食物全部记入${dateSnackbarLabel(targetDate)}$libMsg")
+            val libMsg: Any = if (savedToLibCount > 0) {
+                UiText.StringResource(R.string.msg_ai_all_lib_suffix, listOf(savedToLibCount))
+            } else ""
+            _snackbarEvents.tryEmit(
+                UiText.StringResource(
+                    R.string.msg_ai_all_confirmed,
+                    listOf(pending.size, dateTargetUiText(targetDate), libMsg)
+                )
+            )
         }
     }
 
@@ -933,8 +1009,8 @@ class HealthViewModel(
      * skipping the initial static greeting and any error messages, and never carrying old image Base64.
      */
     private fun extractRecentTwoRoundsTextHistory(messages: List<ChatMessage>): List<ChatTurnText> {
-        val validMessages = messages.filterIndexed { index, msg ->
-            !msg.isError && !(index == 0 && !msg.isUser && msg.parsedFoods.isEmpty())
+        val validMessages = messages.filter { msg ->
+            !msg.isError && !msg.isGreeting
         }
         val pairs = mutableListOf<Pair<ChatTurnText, ChatTurnText>>()
         var i = 0
@@ -977,10 +1053,17 @@ class HealthViewModel(
                 rowCount
             }.fold(
                 onSuccess = { rowCount ->
-                    _snackbarEvents.tryEmit("饮食日志 CSV 导出成功：共 $rowCount 条记录")
+                    _snackbarEvents.tryEmit(
+                        UiText.StringResource(R.string.msg_csv_exported, listOf(rowCount))
+                    )
                 },
                 onFailure = { err ->
-                    _snackbarEvents.tryEmit("导出 CSV 失败：${err.message}")
+                    _snackbarEvents.tryEmit(
+                        UiText.StringResource(
+                            R.string.msg_csv_export_failed,
+                            listOf(err.message ?: UiText.StringResource(R.string.msg_unknown_error))
+                        )
+                    )
                 }
             )
         }
@@ -994,17 +1077,25 @@ class HealthViewModel(
                     context.contentResolver.openOutputStream(destinationUri)?.use { out ->
                         out.write(json.toByteArray(Charsets.UTF_8))
                         out.flush()
-                    } ?: throw IllegalStateException("无法写入目标备份文件")
+                    } ?: throw IllegalStateException("Unable to write backup file")
                 }
                 counts
             }.fold(
                 onSuccess = { counts ->
                     _snackbarEvents.tryEmit(
-                        "备份导出成功：常用食物 ${counts.customFoodCount} 种，饮食记录 ${counts.foodLogCount} 条"
+                        UiText.StringResource(
+                            R.string.msg_json_exported,
+                            listOf(counts.customFoodCount, counts.foodLogCount)
+                        )
                     )
                 },
                 onFailure = { err ->
-                    _snackbarEvents.tryEmit("导出备份失败：${err.message}")
+                    _snackbarEvents.tryEmit(
+                        UiText.StringResource(
+                            R.string.msg_json_export_failed,
+                            listOf(err.message ?: UiText.StringResource(R.string.msg_unknown_error))
+                        )
+                    )
                 }
             )
         }
@@ -1016,7 +1107,7 @@ class HealthViewModel(
                 val rawJson = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(sourceUri)?.use { stream ->
                         stream.readBytes().toString(Charsets.UTF_8)
-                    } ?: throw IllegalStateException("无法读取所选文件")
+                    } ?: throw IllegalStateException("Unable to read selected file")
                 }
                 BackupSerializer.parseAndValidateBackupJson(rawJson)
             }.fold(
@@ -1024,7 +1115,12 @@ class HealthViewModel(
                     _pendingImportPayload.value = payload
                 },
                 onFailure = { err ->
-                    _snackbarEvents.tryEmit("备份文件校验失败：${err.message}")
+                    _snackbarEvents.tryEmit(
+                        UiText.StringResource(
+                            R.string.msg_json_validate_failed,
+                            listOf(err.message ?: UiText.StringResource(R.string.msg_unknown_error))
+                        )
+                    )
                 }
             )
         }
@@ -1038,13 +1134,25 @@ class HealthViewModel(
                 repository.importBackupPayload(payload = payload, overwrite = overwrite)
             }.fold(
                 onSuccess = { counts ->
-                    val modeText = if (overwrite) "覆盖恢复完成" else "合并导入完成"
+                    val resId = if (overwrite) {
+                        R.string.msg_json_imported_overwrite
+                    } else {
+                        R.string.msg_json_imported_merge
+                    }
                     _snackbarEvents.tryEmit(
-                        "$modeText：常用食物 ${counts.customFoodCount} 种，饮食记录 ${counts.foodLogCount} 条"
+                        UiText.StringResource(
+                            resId,
+                            listOf(counts.customFoodCount, counts.foodLogCount)
+                        )
                     )
                 },
                 onFailure = { err ->
-                    _snackbarEvents.tryEmit("导入备份失败：${err.message}")
+                    _snackbarEvents.tryEmit(
+                        UiText.StringResource(
+                            R.string.msg_json_import_failed,
+                            listOf(err.message ?: UiText.StringResource(R.string.msg_unknown_error))
+                        )
+                    )
                 }
             )
         }
@@ -1101,7 +1209,7 @@ class HealthViewModel(
             val settings = repository.userSettingsFlow.first()
             if (settings.garminApiKey.isBlank()) {
                 if (notifyOnFinish) {
-                    _snackbarEvents.tryEmit("尚未配置 Garmin API Key，当前仅统计本地体征记录")
+                    _snackbarEvents.tryEmit(UiText.StringResource(R.string.msg_period_no_garmin_key))
                 }
                 return@launch
             }
@@ -1109,7 +1217,9 @@ class HealthViewModel(
             try {
                 val syncedCount = repository.syncGarminRangeForPrecheck(startStr, endStr)
                 if (notifyOnFinish) {
-                    _snackbarEvents.tryEmit("已同步区间内 $syncedCount 天的 Garmin 体征数据")
+                    _snackbarEvents.tryEmit(
+                        UiText.StringResource(R.string.msg_period_garmin_synced, listOf(syncedCount))
+                    )
                 }
             } finally {
                 _isSyncingGarminRange.value = false
@@ -1136,12 +1246,15 @@ class HealthViewModel(
                 result.fold(
                     onSuccess = { savedReport ->
                         _activeViewingReport.value = savedReport
-                        _snackbarEvents.tryEmit("周期 AI 深度复盘已生成并存档")
+                        _snackbarEvents.tryEmit(UiText.StringResource(R.string.msg_period_report_saved))
                     },
                     onFailure = { err ->
-                        val msg = err.message ?: "生成周期复盘失败，请稍后重试"
+                        val msg = err.message
                         _periodGenerationError.value = msg
-                        _snackbarEvents.tryEmit(msg)
+                        _snackbarEvents.tryEmit(
+                            if (!msg.isNullOrBlank()) UiText.DynamicString(msg)
+                            else UiText.StringResource(R.string.msg_period_report_failed)
+                        )
                     }
                 )
             } finally {
@@ -1160,7 +1273,12 @@ class HealthViewModel(
             if (_activeViewingReport.value?.id == report.id) {
                 _activeViewingReport.value = null
             }
-            _snackbarEvents.tryEmit("已删除 ${report.startDate} ~ ${report.endDate} 的复盘记录")
+            _snackbarEvents.tryEmit(
+                UiText.StringResource(
+                    R.string.msg_period_report_deleted,
+                    listOf(report.startDate, report.endDate)
+                )
+            )
         }
     }
 
@@ -1250,7 +1368,7 @@ class HealthViewModel(
         viewModelScope.launch {
             val previousHadKey = userSettings.value.geminiApiKey.isNotBlank()
             repository.saveSettings(settings)
-            _snackbarEvents.tryEmit("个人设置已保存")
+            _snackbarEvents.tryEmit(UiText.StringResource(R.string.msg_settings_saved))
             if (!previousHadKey && settings.geminiApiKey.isNotBlank() && repository.getCachedTodayAdvice() == null) {
                 refreshDailyAdvice()
             }

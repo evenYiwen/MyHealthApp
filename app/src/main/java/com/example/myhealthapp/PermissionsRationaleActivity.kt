@@ -1,9 +1,11 @@
 package com.example.myhealthapp
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,18 +23,33 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.myhealthapp.ui.components.HealthCard
-import com.example.myhealthapp.ui.theme.HealthBackground
 import com.example.myhealthapp.ui.theme.MyHealthAppTheme
 
-class PermissionsRationaleActivity : ComponentActivity() {
+class PermissionsRationaleActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyHealthAppTheme {
+            val darkTheme = isSystemInDarkTheme()
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    ) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    ) { darkTheme }
+                )
+                onDispose {}
+            }
+            MyHealthAppTheme(darkTheme = darkTheme) {
                 PrivacyPolicyContent(onClose = { finish() })
             }
         }
@@ -43,9 +60,9 @@ class PermissionsRationaleActivity : ComponentActivity() {
 @Composable
 private fun PrivacyPolicyContent(onClose: () -> Unit) {
     Scaffold(
-        containerColor = HealthBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text("Health Connect 隐私与数据说明") })
+            TopAppBar(title = { Text(stringResource(R.string.privacy_rationale_topbar)) })
         }
     ) { innerPadding ->
         Column(
@@ -58,22 +75,12 @@ private fun PrivacyPolicyContent(onClose: () -> Unit) {
         ) {
             HealthCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "我们如何读取与使用你的健康数据",
+                    text = stringResource(R.string.privacy_rationale_heading),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "本应用通过 Android Health Connect 仅读取你在 Garmin 等设备中同步的以下只读健康指标：\n\n" +
-                        "• 步数 (Steps)\n" +
-                        "• 活动消耗热量 (Active Calories Burned)\n" +
-                        "• 总消耗热量 (Total Calories Burned)\n" +
-                        "• 睡眠时长 (Sleep Sessions)\n" +
-                        "• 静息心率 (Resting Heart Rate)\n" +
-                        "• 心率 (Heart Rate，仅在静息心率为空时读取今日最低心率作为备用)\n\n" +
-                        "数据用途说明：\n" +
-                        "1. 所有数据均保存在你的本地 Room 数据库中，用于「今日概览」与「7日趋势」展示。\n" +
-                        "2. 仅在你主动配置 Gemini API Key 并触发「AI 每日教练建议」时，将当日汇总数值作为上下文发往 Gemini 接口生成个性化建议。\n" +
-                        "3. 本应用不会将你的健康数据上传至任何第三方商业服务器或用于广告用途。",
+                    text = stringResource(R.string.privacy_rationale_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -84,7 +91,7 @@ private fun PrivacyPolicyContent(onClose: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("我已知晓并返回")
+                Text(stringResource(R.string.privacy_rationale_ack))
             }
         }
     }

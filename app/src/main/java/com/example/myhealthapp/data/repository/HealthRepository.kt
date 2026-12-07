@@ -29,6 +29,7 @@ import com.example.myhealthapp.data.remote.ParsedNutritionLabel
 import com.example.myhealthapp.data.remote.PeriodDailyActivityRecord
 import com.example.myhealthapp.data.remote.PeriodDailyDietRecord
 import com.example.myhealthapp.data.remote.PeriodReviewContext
+import com.example.myhealthapp.util.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
@@ -39,9 +40,10 @@ import kotlin.random.Random
 
 data class DailyTrendPoint(
     val date: String,
-    val shortLabel: String, // e.g., "11/24" or "今日"
+    val shortLabel: String, // e.g., "11/24"
     val intakeKcal: Int,
-    val activeBurnKcal: Int
+    val activeBurnKcal: Int,
+    val isToday: Boolean = false
 )
 
 data class GarminSyncOutcome(
@@ -139,9 +141,10 @@ class HealthRepository(
                 val iso = localDate.format(isoFormatter)
                 DailyTrendPoint(
                     date = iso,
-                    shortLabel = if (localDate == today) "今日" else localDate.format(shortFormatter),
+                    shortLabel = localDate.format(shortFormatter),
                     intakeKcal = foodMap[iso] ?: 0,
-                    activeBurnKcal = activityMap[iso] ?: 0
+                    activeBurnKcal = activityMap[iso] ?: 0,
+                    isToday = localDate == today
                 )
             }
         }
@@ -625,7 +628,8 @@ class HealthRepository(
         return geminiApiClient.generateDailyCoachAdvice(
             apiKey = settings.geminiApiKey,
             context = context,
-            modelName = settings.geminiModelName
+            modelName = settings.geminiModelName,
+            outputLanguage = AppLanguage.resolveEffectiveLanguage()
         )
             .map { adviceText ->
                 val entity = DailyAdviceEntity(
@@ -649,7 +653,8 @@ class HealthRepository(
             userText = userText,
             imageBase64Jpeg = imageBase64Jpeg,
             recentHistory = recentHistory,
-            modelName = settings.geminiModelName
+            modelName = settings.geminiModelName,
+            outputLanguage = AppLanguage.resolveEffectiveLanguage()
         )
     }
 
@@ -843,7 +848,8 @@ class HealthRepository(
         return geminiApiClient.generatePeriodHealthReview(
             apiKey = settings.geminiApiKey,
             context = context,
-            modelName = resolvedModel
+            modelName = resolvedModel,
+            outputLanguage = AppLanguage.resolveEffectiveLanguage()
         ).map { content ->
             val entity = WeeklyReportEntity(
                 startDate = startDateIso,

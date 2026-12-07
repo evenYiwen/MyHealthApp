@@ -1,5 +1,6 @@
 package com.example.myhealthapp.data.remote
 
+import com.example.myhealthapp.util.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -50,7 +51,8 @@ class GeminiApiClient(
     suspend fun generateDailyCoachAdvice(
         apiKey: String,
         context: DailyCoachContext,
-        modelName: String = DEFAULT_MODEL_NAME
+        modelName: String = DEFAULT_MODEL_NAME,
+        outputLanguage: AppLanguage = AppLanguage.resolveEffectiveLanguage()
     ): Result<String> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
             return@withContext Result.failure(
@@ -93,6 +95,8 @@ class GeminiApiClient(
                 val statusSuffix = context.hrvStatus?.let { "（状态：$it）" } ?: ""
                 appendLine("- 昨晚 HRV 均值：$hrv ms$statusSuffix")
             }
+            appendLine()
+            appendLine(AppLanguage.aiOutputLanguageConstraint(outputLanguage))
         }
 
         val requestJson = JSONObject().apply {
@@ -122,13 +126,14 @@ class GeminiApiClient(
     }
 
     /**
-     * Generates a 4-section structured Chinese AI Period Health & Nutrition Review.
+     * Generates a 4-section structured AI Period Health & Nutrition Review in the active app language.
      * Only valid recorded days are packaged; HTTP 503 triggers up to 2 exponential backoff retries (1.5s, 3s).
      */
     suspend fun generatePeriodHealthReview(
         apiKey: String,
         context: PeriodReviewContext,
-        modelName: String = DEFAULT_MODEL_NAME
+        modelName: String = DEFAULT_MODEL_NAME,
+        outputLanguage: AppLanguage = AppLanguage.resolveEffectiveLanguage()
     ): Result<String> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
             return@withContext Result.failure(
@@ -149,18 +154,19 @@ class GeminiApiClient(
             "${context.avgSleepMinutes / 60}小时${context.avgSleepMinutes % 60}分"
         } else "暂无数据"
         val rhrAvgText = context.avgRestingHrBpm?.let { "$it bpm" } ?: "暂无数据"
+        val sectionTitles = AppLanguage.periodReviewSectionTitles(outputLanguage)
 
         val prompt = buildString {
-            appendLine("你是一位资深运动营养师与恢复生理学专家。请基于用户所选周期内【有实际记录的有效日期】数据，输出一份深度、专业、可执行的中文周期复盘报告。")
+            appendLine("你是一位资深运动营养师与恢复生理学专家。请基于用户所选周期内【有实际记录的有效日期】数据，输出一份深度、专业、可执行的周期复盘报告。")
             appendLine()
             appendLine("严格按以下四个清晰小节输出（保留小节编号与标题，每节用简洁要点展开，数据引用要精准）：")
-            appendLine("【① 能量收支与增肌/体能目标匹配度】")
+            appendLine(sectionTitles[0])
             appendLine("对比日均摄入热量、Garmin/体征活动消耗与总消耗，评估当前热量缺口或盈余是否契合用户的个人目标与体能状态。")
-            appendLine("【② 三大营养素与微量元素连续缺口预警】")
+            appendLine(sectionTitles[1])
             appendLine("分析蛋白质、碳水、脂肪配比及膳食纤维、脂肪酸结构（饱和脂肪/Omega-3等）、8项矿物质与10项维生素的周期日均水平，明确指出连续偏低存在缺口或偏高超标的营养素及潜在影响。")
-            appendLine("【③ 睡眠/静息心率与运动负荷恢复匹配度】")
+            appendLine(sectionTitles[2])
             appendLine("结合周期日均步数、活动消耗、睡眠时长及静息心率（含身体电量/HRV如有）走势，判断身体恢复是否跟得上当前运动负荷。")
-            appendLine("【④ 下一周期 3 条具体饮食与作息调整建议】")
+            appendLine(sectionTitles[3])
             appendLine("给出恰好 3 条具体到食物种类/份量与作息动作的可落地执行建议。")
             appendLine()
             appendLine("=== 周期概览（${context.startDate} 至 ${context.endDate}，共 ${context.totalRangeDays} 天）===")
@@ -197,6 +203,8 @@ class GeminiApiClient(
                     appendLine("• ${a.date}：${a.steps}步 · 活动${a.activeBurnKcal}kcal(总${a.totalBurnKcal}kcal) · 睡眠$slp · RHR $rhr$extraStr")
                 }
             }
+            appendLine()
+            appendLine(AppLanguage.aiOutputLanguageConstraint(outputLanguage))
         }
 
         val requestJson = JSONObject().apply {
@@ -230,7 +238,8 @@ class GeminiApiClient(
         userText: String?,
         imageBase64Jpeg: String?,
         recentHistory: List<ChatTurnText> = emptyList(),
-        modelName: String = DEFAULT_MODEL_NAME
+        modelName: String = DEFAULT_MODEL_NAME,
+        outputLanguage: AppLanguage = AppLanguage.resolveEffectiveLanguage()
     ): Result<MealAnalysisResult> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
             return@withContext Result.failure(
@@ -251,6 +260,7 @@ class GeminiApiClient(
             - 8项矿物质：sodiumMg(钠 mg)、potassiumMg(钾 mg)、calciumMg(钙 mg)、ironMg(铁 mg)、magnesiumMg(镁 mg)、zincMg(锌 mg)、phosphorusMg(磷 mg)、seleniumMcg(硒 mcg)
             - 10项维生素：vitaminAMcg(维A mcg)、vitaminB1Mg(维B1 mg)、vitaminB2Mg(维B2 mg)、vitaminB6Mg(维B6 mg)、vitaminB12Mcg(维B12 mcg)、folateMcg(叶酸 mcg)、vitaminCMg(维C mg)、vitaminDMcg(维D mcg)、vitaminEMg(维E mg)、vitaminKMcg(维K mcg)
             若某食物几乎不含某项营养素可填 0.0。同时给出 1～2 句简短口语化的营养点评(comment)。
+            ${AppLanguage.mealCommentLanguageConstraint(outputLanguage)}
             严格只返回符合 JSON Schema 的 JSON 对象，如果包含多种食物请拆分为 items 数组中的多条记录。
         """.trimIndent()
 

@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Watch
@@ -75,7 +76,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -83,6 +86,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.backup.BackupPayload
 import com.example.myhealthapp.data.local.DEFAULT_GEMINI_MODEL
 import com.example.myhealthapp.data.local.UserProfileSettings
@@ -97,17 +101,10 @@ import com.example.myhealthapp.ui.components.HealthCard
 import com.example.myhealthapp.ui.components.MetricIconBadge
 import com.example.myhealthapp.ui.components.WeeklyReportDetailDialog
 import com.example.myhealthapp.ui.components.WeeklyReportHistorySectionCard
-import com.example.myhealthapp.ui.theme.BurnAccent
-import com.example.myhealthapp.ui.theme.BurnSoftBg
-import com.example.myhealthapp.ui.theme.HealthOutline
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.IntakeSoftBg
-import com.example.myhealthapp.ui.theme.StepsAccent
-import com.example.myhealthapp.ui.theme.StepsSoftBg
+import com.example.myhealthapp.ui.theme.healthColors
 import com.example.myhealthapp.ui.viewmodel.GarminSyncUiState
 import com.example.myhealthapp.ui.viewmodel.PeriodReviewUiState
+import com.example.myhealthapp.util.AppLanguage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -142,6 +139,9 @@ fun MeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val healthColors = MaterialTheme.healthColors
+    val configuration = LocalConfiguration.current
+    val selectedLanguage = remember(configuration) { AppLanguage.getSelectedLanguage() }
 
     val exportDietCsvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
@@ -220,12 +220,12 @@ fun MeScreen(
         item {
             Column {
                 Text(
-                    text = "我的健康档案",
+                    text = stringResource(R.string.me_subtitle),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "趋势与设置",
+                    text = stringResource(R.string.me_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -244,6 +244,14 @@ fun MeScreen(
                 onUpdateDateRange = onUpdatePeriodDateRange,
                 onSyncGarminRange = onSyncPeriodGarminRange,
                 onGenerateReview = onGeneratePeriodReview
+            )
+        }
+
+        // 0.5 Language Settings Card (Live AppCompat Locale + AI Reply Sync)
+        item {
+            LanguageSettingsCard(
+                selectedLanguage = selectedLanguage,
+                onSelectLanguage = { lang -> AppLanguage.applyLanguage(lang) }
             )
         }
 
@@ -285,17 +293,29 @@ fun MeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "个人资料与 AI 设置",
+                        text = stringResource(R.string.profile_card_title),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (settings.geminiApiKey.isNotBlank()) StepsSoftBg else IntakeSoftBg
+                        color = if (settings.geminiApiKey.isNotBlank()) {
+                            healthColors.stepsSoftBg
+                        } else {
+                            healthColors.intakeSoftBg
+                        }
                     ) {
                         Text(
-                            text = if (settings.geminiApiKey.isNotBlank()) "Gemini Key 已保存" else "未配置 Key",
+                            text = if (settings.geminiApiKey.isNotBlank()) {
+                                stringResource(R.string.profile_key_saved)
+                            } else {
+                                stringResource(R.string.profile_key_missing)
+                            },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (settings.geminiApiKey.isNotBlank()) StepsAccent else IntakeAccent,
+                            color = if (settings.geminiApiKey.isNotBlank()) {
+                                healthColors.stepsAccent
+                            } else {
+                                healthColors.intakeAccent
+                            },
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -306,7 +326,7 @@ fun MeScreen(
                 OutlinedTextField(
                     value = geminiApiKey,
                     onValueChange = { geminiApiKey = it },
-                    label = { Text("Gemini API Key") },
+                    label = { Text(stringResource(R.string.gemini_key_label)) },
                     placeholder = { Text("AIzaSy...") },
                     leadingIcon = {
                         Icon(
@@ -318,19 +338,29 @@ fun MeScreen(
                     trailingIcon = {
                         IconButton(onClick = { showGeminiKey = !showGeminiKey }) {
                             Icon(
-                                imageVector = if (showGeminiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                contentDescription = if (showGeminiKey) "隐藏 Key" else "显示 Key"
+                                imageVector = if (showGeminiKey) {
+                                    Icons.Rounded.VisibilityOff
+                                } else {
+                                    Icons.Rounded.Visibility
+                                },
+                                contentDescription = stringResource(
+                                    if (showGeminiKey) R.string.cd_hide_key else R.string.cd_show_key
+                                )
                             )
                         }
                     },
-                    visualTransformation = if (showGeminiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                    visualTransformation = if (showGeminiKey) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "仅保存在本机 DataStore 中，用于直连下方指定的 Gemini 模型生成每日建议、识图记账与营养成分表建库。",
+                    text = stringResource(R.string.gemini_key_helper),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -338,8 +368,9 @@ fun MeScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // AI Model Version selector (editable + dropdown + quick preset chips)
+                val defaultPresetLabel = stringResource(R.string.gemini_model_preset_default)
                 val modelPresets = listOf(
-                    "gemini-3.8-flash-lite" to "gemini-3.8-flash-lite（默认·最省Token）",
+                    "gemini-3.8-flash-lite" to defaultPresetLabel,
                     "gemini-3.5-flash-lite" to "gemini-3.5-flash-lite",
                     "gemini-3.8-flash" to "gemini-3.8-flash",
                     "gemini-3.5-flash" to "gemini-3.5-flash",
@@ -350,7 +381,7 @@ fun MeScreen(
                     OutlinedTextField(
                         value = geminiModelName,
                         onValueChange = { geminiModelName = it },
-                        label = { Text("AI 模型名称") },
+                        label = { Text(stringResource(R.string.gemini_model_label)) },
                         placeholder = { Text(DEFAULT_GEMINI_MODEL) },
                         leadingIcon = {
                             Icon(
@@ -363,7 +394,7 @@ fun MeScreen(
                             IconButton(onClick = { showModelDropdown = true }) {
                                 Icon(
                                     imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = "选择模型版本"
+                                    contentDescription = stringResource(R.string.cd_select_model)
                                 )
                             }
                         },
@@ -421,7 +452,10 @@ fun MeScreen(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "实际请求模型 ID：${GeminiApiClient.resolveModelId(geminiModelName)}（支持手动微调或快捷切换）",
+                    text = stringResource(
+                        R.string.gemini_model_actual_id,
+                        GeminiApiClient.resolveModelId(geminiModelName)
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -432,7 +466,7 @@ fun MeScreen(
                     OutlinedTextField(
                         value = targetCaloriesText,
                         onValueChange = { targetCaloriesText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("每日目标热量 (kcal)") },
+                        label = { Text(stringResource(R.string.target_calories_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(14.dp),
@@ -441,7 +475,7 @@ fun MeScreen(
                     OutlinedTextField(
                         value = targetProteinText,
                         onValueChange = { targetProteinText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("目标蛋白质 (g)") },
+                        label = { Text(stringResource(R.string.target_protein_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(14.dp),
@@ -455,7 +489,11 @@ fun MeScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "自动推算参考目标：碳水 ${previewSettings.targetCarbsGrams}g · 脂肪 ${previewSettings.targetFatGrams}g",
+                    text = stringResource(
+                        R.string.target_macros_preview,
+                        previewSettings.targetCarbsGrams,
+                        previewSettings.targetFatGrams
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -463,13 +501,19 @@ fun MeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "个人简短备注（作为 AI 每日建议上下文）",
+                    text = stringResource(R.string.personal_note_header),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
-                val quickTags = listOf("减脂期", "增肌期", "维持体脂", "控糖饮食", "力量训练恢复")
+                val quickTags = listOf(
+                    stringResource(R.string.tag_fat_loss),
+                    stringResource(R.string.tag_muscle_gain),
+                    stringResource(R.string.tag_maintenance),
+                    stringResource(R.string.tag_low_sugar),
+                    stringResource(R.string.tag_strength_recovery)
+                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -482,7 +526,7 @@ fun MeScreen(
                                 personalNote = if (personalNote.isBlank()) {
                                     tag
                                 } else if (!selected) {
-                                    "$tag，$personalNote"
+                                    "$tag, $personalNote"
                                 } else {
                                     personalNote
                                 }
@@ -498,7 +542,7 @@ fun MeScreen(
                 OutlinedTextField(
                     value = personalNote,
                     onValueChange = { personalNote = it },
-                    label = { Text("例如：减脂期，每周跑步3次，晚上尽量不吃精制碳水") },
+                    label = { Text(stringResource(R.string.personal_note_hint)) },
                     minLines = 2,
                     maxLines = 4,
                     shape = RoundedCornerShape(14.dp),
@@ -527,8 +571,8 @@ fun MeScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = HealthPrimary,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Icon(
@@ -538,7 +582,7 @@ fun MeScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "保存个人设置",
+                        text = stringResource(R.string.btn_save_profile),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -579,6 +623,71 @@ fun MeScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageSettingsCard(
+    selectedLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit
+) {
+    val healthColors = MaterialTheme.healthColors
+    val languageOptions = listOf(
+        AppLanguage.SYSTEM to stringResource(R.string.lang_system_default),
+        AppLanguage.ENGLISH to stringResource(R.string.lang_english),
+        AppLanguage.SIMPLIFIED_CHINESE to stringResource(R.string.lang_zh_cn),
+        AppLanguage.TRADITIONAL_CHINESE to stringResource(R.string.lang_zh_tw),
+        AppLanguage.JAPANESE to stringResource(R.string.lang_ja)
+    )
+
+    HealthCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MetricIconBadge(
+                icon = Icons.Rounded.Translate,
+                tint = MaterialTheme.colorScheme.primary,
+                backgroundColor = healthColors.aiBadgeBg
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = stringResource(R.string.language_card_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.language_card_subtitle),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            languageOptions.forEach { (language, label) ->
+                val isSelected = selectedLanguage == language
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectLanguage(language) },
+                    label = {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun DataBackupRestoreCard(
     customFoodCount: Int,
@@ -586,6 +695,8 @@ private fun DataBackupRestoreCard(
     onClickExport: () -> Unit,
     onClickImport: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+
     HealthCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -598,18 +709,18 @@ private fun DataBackupRestoreCard(
             ) {
                 MetricIconBadge(
                     icon = Icons.Rounded.Backup,
-                    tint = HealthPrimary,
-                    backgroundColor = StepsSoftBg
+                    tint = MaterialTheme.colorScheme.primary,
+                    backgroundColor = healthColors.stepsSoftBg
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "数据备份与恢复",
+                        text = stringResource(R.string.backup_card_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "食物库（当前 $customFoodCount 种）· JSON 备份恢复 · CSV 表格导出",
+                        text = stringResource(R.string.backup_card_subtitle, customFoodCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -620,7 +731,7 @@ private fun DataBackupRestoreCard(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "支持将全部饮食日志导出为带 UTF-8 BOM 头的 .csv 表格（Excel 打开中文不乱码），或通过 .json 完整备份/恢复常用食物库与历史饮食记录，无需额外存储权限。",
+            text = stringResource(R.string.backup_card_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -636,8 +747,8 @@ private fun DataBackupRestoreCard(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = HealthPrimary,
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Icon(
@@ -646,7 +757,7 @@ private fun DataBackupRestoreCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("导出备份 (JSON)")
+                Text(stringResource(R.string.backup_btn_export_json))
             }
 
             OutlinedButton(
@@ -660,7 +771,7 @@ private fun DataBackupRestoreCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("导入恢复 (JSON)")
+                Text(stringResource(R.string.backup_btn_import_json))
             }
         }
 
@@ -670,18 +781,18 @@ private fun DataBackupRestoreCard(
             onClick = onClickExportCsv,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, StepsAccent.copy(alpha = 0.5f))
+            border = BorderStroke(1.dp, healthColors.stepsAccent.copy(alpha = 0.5f))
         ) {
             Icon(
                 imageVector = Icons.Rounded.TableChart,
                 contentDescription = null,
-                tint = StepsAccent,
+                tint = healthColors.stepsAccent,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "导出饮食日志表格 (.csv)",
-                color = StepsAccent,
+                text = stringResource(R.string.backup_btn_export_csv),
+                color = healthColors.stepsAccent,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -695,12 +806,14 @@ private fun BackupImportConfirmDialog(
     onOverwriteImport: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = "确认导入备份数据",
+                text = stringResource(R.string.backup_import_dialog_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -709,19 +822,23 @@ private fun BackupImportConfirmDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = StepsSoftBg,
+                    color = healthColors.stepsSoftBg,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
-                            text = "备份文件校验通过",
+                            text = stringResource(R.string.backup_import_valid),
                             style = MaterialTheme.typography.labelLarge,
-                            color = StepsAccent,
+                            color = healthColors.stepsAccent,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "• 常用食物库：${payload.customFoods.size} 种\n• 饮食记账记录：${payload.foodLogs.size} 条",
+                            text = stringResource(
+                                R.string.backup_import_counts,
+                                payload.customFoods.size,
+                                payload.foodLogs.size
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -729,7 +846,7 @@ private fun BackupImportConfirmDialog(
                 }
 
                 Text(
-                    text = "请选择导入方式：",
+                    text = stringResource(R.string.backup_import_choose),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -739,12 +856,12 @@ private fun BackupImportConfirmDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = HealthPrimary,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(
-                        text = "合并导入（保留现有数据并追加）",
+                        text = stringResource(R.string.backup_import_merge),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -756,7 +873,7 @@ private fun BackupImportConfirmDialog(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
                 ) {
                     Text(
-                        text = "清空并覆盖恢复",
+                        text = stringResource(R.string.backup_import_overwrite),
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -766,7 +883,7 @@ private fun BackupImportConfirmDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -786,22 +903,23 @@ private fun GarminApiConfigCard(
     onSaveConfig: () -> Unit,
     onTestConnection: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     val badgeText = when {
-        syncState.isSyncing -> "请求中…"
-        !syncState.errorMessage.isNullOrBlank() -> "请求异常"
-        syncState.lastSyncedAt != null -> "已同步"
-        savedHasKey -> "Key 已保存"
-        else -> "未配置"
+        syncState.isSyncing -> stringResource(R.string.garmin_status_syncing)
+        !syncState.errorMessage.isNullOrBlank() -> stringResource(R.string.garmin_status_error)
+        syncState.lastSyncedAt != null -> stringResource(R.string.garmin_status_synced)
+        savedHasKey -> stringResource(R.string.garmin_status_saved)
+        else -> stringResource(R.string.garmin_status_unconfigured)
     }
     val badgeBg = when {
         !syncState.errorMessage.isNullOrBlank() -> MaterialTheme.colorScheme.errorContainer
-        savedHasKey -> StepsSoftBg
-        else -> IntakeSoftBg
+        savedHasKey -> healthColors.stepsSoftBg
+        else -> healthColors.intakeSoftBg
     }
     val badgeColor = when {
         !syncState.errorMessage.isNullOrBlank() -> MaterialTheme.colorScheme.error
-        savedHasKey -> StepsAccent
-        else -> IntakeAccent
+        savedHasKey -> healthColors.stepsAccent
+        else -> healthColors.intakeAccent
     }
 
     HealthCard(modifier = Modifier.fillMaxWidth()) {
@@ -816,18 +934,18 @@ private fun GarminApiConfigCard(
             ) {
                 MetricIconBadge(
                     icon = Icons.Rounded.Watch,
-                    tint = HealthPrimary,
-                    backgroundColor = StepsSoftBg
+                    tint = MaterialTheme.colorScheme.primary,
+                    backgroundColor = healthColors.stepsSoftBg
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Garmin Connect Personal API",
+                        text = stringResource(R.string.garmin_card_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "每日汇总 · 睡眠 · 身体电量 · HRV 微服务直连",
+                        text = stringResource(R.string.garmin_card_subtitle),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -858,11 +976,11 @@ private fun GarminApiConfigCard(
             Icon(
                 imageVector = Icons.Rounded.Public,
                 contentDescription = null,
-                tint = HealthPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "Garmin 服务器区服",
+                text = stringResource(R.string.garmin_region_label),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold
@@ -875,18 +993,22 @@ private fun GarminApiConfigCard(
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             regions.forEachIndexed { index, region ->
                 val isSelected = selectedRegion == region
+                val regionLabel = when (region) {
+                    GarminServerRegion.GLOBAL -> stringResource(R.string.garmin_region_global)
+                    GarminServerRegion.CHINA -> stringResource(R.string.garmin_region_china)
+                }
                 SegmentedButton(
                     selected = isSelected,
                     onClick = { onSelectRegion(region) },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = regions.size),
                     colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = StepsSoftBg,
-                        activeContentColor = StepsAccent,
-                        activeBorderColor = StepsAccent
+                        activeContainerColor = healthColors.stepsSoftBg,
+                        activeContentColor = healthColors.stepsAccent,
+                        activeBorderColor = healthColors.stepsAccent
                     )
                 ) {
                     Text(
-                        text = region.displayLabel,
+                        text = regionLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                     )
@@ -896,7 +1018,7 @@ private fun GarminApiConfigCard(
 
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "当前请求基地址：${selectedRegion.baseUrl}（切换区服或修改密钥会自动清空旧 Token 缓存）",
+            text = stringResource(R.string.garmin_region_baseurl_hint, selectedRegion.baseUrl),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -906,8 +1028,8 @@ private fun GarminApiConfigCard(
         OutlinedTextField(
             value = apiKey,
             onValueChange = onApiKeyChange,
-            label = { Text("Garmin Personal Data API Key (GCDC 密钥)") },
-            placeholder = { Text("输入 GCDC 密钥（自动附加 ApiKey 前缀）") },
+            label = { Text(stringResource(R.string.garmin_key_label)) },
+            placeholder = { Text(stringResource(R.string.garmin_key_placeholder)) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Key,
@@ -918,12 +1040,22 @@ private fun GarminApiConfigCard(
             trailingIcon = {
                 IconButton(onClick = onToggleShowKey) {
                     Icon(
-                        imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                        contentDescription = if (showApiKey) "隐藏密钥" else "显示密钥"
+                        imageVector = if (showApiKey) {
+                            Icons.Rounded.VisibilityOff
+                        } else {
+                            Icons.Rounded.Visibility
+                        },
+                        contentDescription = stringResource(
+                            if (showApiKey) R.string.cd_hide_key else R.string.cd_show_key
+                        )
                     )
                 }
             },
-            visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
+            visualTransformation = if (showApiKey) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
@@ -935,9 +1067,9 @@ private fun GarminApiConfigCard(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "最近成功同步于 $timeStr",
+                text = stringResource(R.string.garmin_last_synced_time, timeStr),
                 style = MaterialTheme.typography.labelSmall,
-                color = StepsAccent
+                color = healthColors.stepsAccent
             )
         }
 
@@ -953,8 +1085,8 @@ private fun GarminApiConfigCard(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = HealthPrimary,
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Icon(
@@ -963,7 +1095,7 @@ private fun GarminApiConfigCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("保存配置")
+                Text(stringResource(R.string.garmin_btn_save))
             }
 
             OutlinedButton(
@@ -978,7 +1110,7 @@ private fun GarminApiConfigCard(
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("测试中…")
+                    Text(stringResource(R.string.garmin_btn_testing))
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.BugReport,
@@ -986,12 +1118,12 @@ private fun GarminApiConfigCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("测试连接")
+                    Text(stringResource(R.string.garmin_btn_test))
                 }
             }
         }
 
-        // Diagnostic output panel directly below "测试连接" button
+        // Diagnostic output panel directly below "Test Connection" button
         syncState.diagnostics?.let { diag ->
             Spacer(modifier = Modifier.height(14.dp))
             GarminDiagnosticsPanel(diagnostics = diag)
@@ -1001,11 +1133,16 @@ private fun GarminApiConfigCard(
 
 @Composable
 private fun GarminDiagnosticsPanel(diagnostics: GarminConnectionDiagnostics) {
+    val healthColors = MaterialTheme.healthColors
+    val networkErrorLabel = stringResource(R.string.garmin_diag_network_err)
+    val genericErrorLabel = stringResource(R.string.garmin_diag_err)
+    val emptyBodyLabel = stringResource(R.string.garmin_diag_empty_body)
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF6F8FA),
-        border = BorderStroke(1.dp, HealthOutlineVariant)
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         SelectionContainer {
             Column(
@@ -1013,7 +1150,7 @@ private fun GarminDiagnosticsPanel(diagnostics: GarminConnectionDiagnostics) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "连接诊断详情（长按可复制）",
+                    text = stringResource(R.string.garmin_diag_title),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -1030,13 +1167,15 @@ private fun GarminDiagnosticsPanel(diagnostics: GarminConnectionDiagnostics) {
                 // Highlight failed phase clearly if non-200 or empty parse occurred
                 val failedEndpoints = diagnostics.endpoints.filter { !it.isSuccess }
                 val failedPhaseSummary = when {
-                    !diagnostics.tokenSuccess ->
-                        "出错阶段：第一步（换取 Token）· HTTP ${diagnostics.tokenHttpCode ?: "网络异常"}"
+                    !diagnostics.tokenSuccess -> stringResource(
+                        R.string.garmin_diag_fail_step1,
+                        diagnostics.tokenHttpCode?.toString() ?: networkErrorLabel
+                    )
                     failedEndpoints.isNotEmpty() -> {
                         val details = failedEndpoints.joinToString(" / ") {
-                            "${it.endpointName.substringBefore(' ')}(HTTP ${it.httpCode ?: "异常"})"
+                            "${it.endpointName.substringBefore(' ')}(HTTP ${it.httpCode?.toString() ?: genericErrorLabel})"
                         }
-                        "第二步存在异常或解析为空：$details"
+                        stringResource(R.string.garmin_diag_fail_step2, details)
                     }
                     else -> null
                 }
@@ -1059,22 +1198,39 @@ private fun GarminDiagnosticsPanel(diagnostics: GarminConnectionDiagnostics) {
 
                 // Step 1: Token exchange status
                 val step1Status = if (diagnostics.tokenSuccess) {
-                    val source = if (diagnostics.tokenFromCache) "本地缓存" else "POST 换取成功 (HTTP ${diagnostics.tokenHttpCode ?: 200})"
-                    "✓ 第一步（换取 Token）：$source"
+                    val source = if (diagnostics.tokenFromCache) {
+                        stringResource(R.string.garmin_diag_step1_cache)
+                    } else {
+                        stringResource(R.string.garmin_diag_step1_post, diagnostics.tokenHttpCode ?: 200)
+                    }
+                    stringResource(R.string.garmin_diag_step1_ok, source)
                 } else {
-                    "✗ 第一步（换取 Token）失败 · HTTP ${diagnostics.tokenHttpCode ?: "网络异常"}"
+                    stringResource(
+                        R.string.garmin_diag_step1_fail,
+                        diagnostics.tokenHttpCode?.toString() ?: networkErrorLabel
+                    )
                 }
                 Text(
                     text = step1Status,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (diagnostics.tokenSuccess) StepsAccent else MaterialTheme.colorScheme.error
+                    color = if (diagnostics.tokenSuccess) {
+                        healthColors.stepsAccent
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    }
                 )
 
                 if (diagnostics.tokenSuccess) {
-                    val expText = diagnostics.tokenExpiresInSec?.let { " · 有效约 ${it}s" } ?: ""
+                    val expText = diagnostics.tokenExpiresInSec?.let {
+                        stringResource(R.string.garmin_diag_token_expires, it)
+                    } ?: ""
                     Text(
-                        text = "Token: ${diagnostics.tokenPreview ?: "已获取"}$expText",
+                        text = stringResource(
+                            R.string.garmin_diag_token_line,
+                            diagnostics.tokenPreview ?: "OK",
+                            expText
+                        ),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp
@@ -1083,7 +1239,10 @@ private fun GarminDiagnosticsPanel(diagnostics: GarminConnectionDiagnostics) {
                     )
                 } else {
                     Text(
-                        text = "Response Body：${diagnostics.tokenRawOrError.ifBlank { "(空响应体)" }.take(400)}",
+                        text = stringResource(
+                            R.string.garmin_diag_raw_body,
+                            diagnostics.tokenRawOrError.ifBlank { emptyBodyLabel }.take(400)
+                        ),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 11.sp
@@ -1094,7 +1253,7 @@ private fun GarminDiagnosticsPanel(diagnostics: GarminConnectionDiagnostics) {
 
                 // Step 2: All 4 Swagger Microservice Endpoints
                 diagnostics.endpoints.forEach { endpoint ->
-                    HorizontalDivider(color = HealthOutlineVariant)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     EndpointDebugBlock(info = endpoint)
                 }
             }
@@ -1104,13 +1263,26 @@ private fun GarminDiagnosticsPanel(diagnostics: GarminConnectionDiagnostics) {
 
 @Composable
 private fun EndpointDebugBlock(info: GarminEndpointDebugInfo) {
+    val healthColors = MaterialTheme.healthColors
+    val networkErrorLabel = stringResource(R.string.garmin_diag_network_err)
+    val emptyBodyLabel = stringResource(R.string.garmin_diag_empty_body)
+
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val prefix = if (info.isSuccess) "✓" else "✗"
         Text(
-            text = "$prefix 第二步 ${info.endpointName} · HTTP ${info.httpCode ?: "网络异常"}",
+            text = stringResource(
+                R.string.garmin_diag_step2_row,
+                prefix,
+                info.endpointName,
+                info.httpCode?.toString() ?: networkErrorLabel
+            ),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = if (info.isSuccess) StepsAccent else MaterialTheme.colorScheme.error
+            color = if (info.isSuccess) {
+                healthColors.stepsAccent
+            } else {
+                MaterialTheme.colorScheme.error
+            }
         )
         Text(
             text = info.parseSummary,
@@ -1125,14 +1297,18 @@ private fun EndpointDebugBlock(info: GarminEndpointDebugInfo) {
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val rawSnippet = info.rawBody.trim().ifBlank { "(空响应体)" }.take(320)
+        val rawSnippet = info.rawBody.trim().ifBlank { emptyBodyLabel }.take(320)
         Text(
-            text = "响应前300字：$rawSnippet",
+            text = stringResource(R.string.garmin_diag_raw_body, rawSnippet),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp
             ),
-            color = if (info.isSuccess) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+            color = if (info.isSuccess) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.error
+            }
         )
     }
 }
@@ -1142,6 +1318,12 @@ private fun SevenDayTrendCard(
     trends: List<DailyTrendPoint>,
     targetCalories: Int
 ) {
+    val healthColors = MaterialTheme.healthColors
+    val todayLabel = stringResource(R.string.today)
+    val outlineColor = MaterialTheme.colorScheme.outline
+    val intakeAccentColor = healthColors.intakeAccent
+    val burnAccentColor = healthColors.burnAccent
+
     var selectedIndex by remember(trends.size) {
         mutableIntStateOf((trends.size - 1).coerceAtLeast(0))
     }
@@ -1157,12 +1339,18 @@ private fun SevenDayTrendCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "近 7 日热量收支趋势",
+                text = stringResource(R.string.trend_card_title),
                 style = MaterialTheme.typography.titleMedium
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ChartLegendDot(color = IntakeAccent, label = "摄入")
-                ChartLegendDot(color = BurnAccent, label = "活动消耗")
+                ChartLegendDot(
+                    color = intakeAccentColor,
+                    label = stringResource(R.string.trend_legend_intake)
+                )
+                ChartLegendDot(
+                    color = burnAccentColor,
+                    label = stringResource(R.string.trend_legend_burn)
+                )
             }
         }
 
@@ -1175,16 +1363,16 @@ private fun SevenDayTrendCard(
             Surface(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
-                color = IntakeSoftBg
+                color = healthColors.intakeSoftBg
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
-                        text = "7日日均摄入",
+                        text = stringResource(R.string.trend_avg_intake),
                         style = MaterialTheme.typography.labelSmall,
-                        color = IntakeAccent
+                        color = intakeAccentColor
                     )
                     Text(
-                        text = "$avgIntake kcal",
+                        text = "$avgIntake ${stringResource(R.string.unit_kcal)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -1193,16 +1381,16 @@ private fun SevenDayTrendCard(
             Surface(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(14.dp),
-                color = BurnSoftBg
+                color = healthColors.burnSoftBg
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
-                        text = "7日日均消耗",
+                        text = stringResource(R.string.trend_avg_burn),
                         style = MaterialTheme.typography.labelSmall,
-                        color = BurnAccent
+                        color = burnAccentColor
                     )
                     Text(
-                        text = "$avgBurn kcal",
+                        text = "$avgBurn ${stringResource(R.string.unit_kcal)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -1211,6 +1399,7 @@ private fun SevenDayTrendCard(
         }
 
         if (selectedPoint != null) {
+            val selectedLabel = if (selectedPoint.isToday) todayLabel else selectedPoint.shortLabel
             Spacer(modifier = Modifier.height(12.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -1225,12 +1414,16 @@ private fun SevenDayTrendCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${selectedPoint.shortLabel} (${selectedPoint.date.substring(5)})",
+                        text = "$selectedLabel (${selectedPoint.date.substring(5)})",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "摄入 ${selectedPoint.intakeKcal} · 消耗 ${selectedPoint.activeBurnKcal} kcal",
+                        text = stringResource(
+                            R.string.trend_selected_summary,
+                            selectedPoint.intakeKcal,
+                            selectedPoint.activeBurnKcal
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1258,7 +1451,7 @@ private fun SevenDayTrendCard(
                     val gap = 3.dp.toPx()
 
                     drawLine(
-                        color = HealthOutline,
+                        color = outlineColor,
                         start = Offset(0f, chartHeight),
                         end = Offset(size.width, chartHeight),
                         strokeWidth = 1.dp.toPx()
@@ -1266,7 +1459,7 @@ private fun SevenDayTrendCard(
 
                     val targetY = chartHeight * (1f - (targetCalories / maxValue).coerceIn(0f, 1f))
                     drawLine(
-                        color = IntakeAccent.copy(alpha = 0.45f),
+                        color = intakeAccentColor.copy(alpha = 0.45f),
                         start = Offset(0f, targetY),
                         end = Offset(size.width, targetY),
                         strokeWidth = 1.2.dp.toPx(),
@@ -1282,7 +1475,7 @@ private fun SevenDayTrendCard(
                         val burnHeight = (point.activeBurnKcal / maxValue).coerceIn(0f, 1f) * chartHeight
 
                         drawRoundRect(
-                            color = IntakeAccent.copy(alpha = alpha),
+                            color = intakeAccentColor.copy(alpha = alpha),
                             topLeft = Offset(
                                 x = centerX - barWidth - gap / 2f,
                                 y = chartHeight - intakeHeight
@@ -1292,7 +1485,7 @@ private fun SevenDayTrendCard(
                         )
 
                         drawRoundRect(
-                            color = BurnAccent.copy(alpha = alpha),
+                            color = burnAccentColor.copy(alpha = alpha),
                             topLeft = Offset(
                                 x = centerX + gap / 2f,
                                 y = chartHeight - burnHeight
@@ -1310,18 +1503,27 @@ private fun SevenDayTrendCard(
             ) {
                 trends.forEachIndexed { index, point ->
                     val isSelected = index == selectedIndex
+                    val pointLabel = if (point.isToday) todayLabel else point.shortLabel
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isSelected) HealthPrimary.copy(alpha = 0.12f) else Color.Transparent,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                        } else {
+                            Color.Transparent
+                        },
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { selectedIndex = index }
                     ) {
                         Text(
-                            text = point.shortLabel,
+                            text = pointLabel,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) HealthPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
                         )
                     }
@@ -1330,7 +1532,7 @@ private fun SevenDayTrendCard(
 
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "虚线为每日目标热量 ($targetCalories kcal)，点击日期可查看明细",
+                text = stringResource(R.string.trend_target_dashed, targetCalories),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

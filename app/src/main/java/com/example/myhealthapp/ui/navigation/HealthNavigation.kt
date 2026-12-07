@@ -1,6 +1,7 @@
 package com.example.myhealthapp.ui.navigation
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,6 +9,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
@@ -40,6 +42,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.myhealthapp.R
 import com.example.myhealthapp.ui.components.FoodEntryEditDialog
 import com.example.myhealthapp.ui.components.LabelScanningLoadingDialog
 import com.example.myhealthapp.ui.screens.AiNutritionChatScreen
@@ -48,10 +51,8 @@ import com.example.myhealthapp.ui.screens.MeScreen
 import com.example.myhealthapp.ui.screens.MicronutrientsScreen
 import com.example.myhealthapp.ui.screens.NutritionScreen
 import com.example.myhealthapp.ui.screens.TodayScreen
-import com.example.myhealthapp.ui.theme.HealthBackground
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.HealthPrimaryContainer
 import com.example.myhealthapp.ui.viewmodel.HealthViewModel
+import com.example.myhealthapp.util.UiText
 import kotlinx.coroutines.launch
 
 object HealthRoutes {
@@ -65,7 +66,7 @@ object HealthRoutes {
 
 private data class BottomTabItem(
     val route: String,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
@@ -73,19 +74,19 @@ private data class BottomTabItem(
 private val BottomTabs = listOf(
     BottomTabItem(
         route = HealthRoutes.TODAY,
-        label = "今日概览",
+        labelRes = R.string.nav_today,
         selectedIcon = Icons.Rounded.Home,
         unselectedIcon = Icons.Outlined.Home
     ),
     BottomTabItem(
         route = HealthRoutes.NUTRITION,
-        label = "饮食记账",
+        labelRes = R.string.nav_nutrition,
         selectedIcon = Icons.Rounded.Restaurant,
         unselectedIcon = Icons.Outlined.Restaurant
     ),
     BottomTabItem(
         route = HealthRoutes.ME,
-        label = "趋势与设置",
+        labelRes = R.string.nav_me,
         selectedIcon = Icons.Rounded.Insights,
         unselectedIcon = Icons.Outlined.Insights
     )
@@ -118,9 +119,10 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { message ->
+        viewModel.snackbarEvents.collect { uiText ->
+            val resolved = resolveUiText(context, uiText)
             snackbarHostState.showSnackbar(
-                message = message,
+                message = resolved,
                 duration = SnackbarDuration.Short
             )
         }
@@ -140,7 +142,7 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
             shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
-                    text = "营养成分表识图失败",
+                    text = stringResource(R.string.label_scan_error_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -156,7 +158,7 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
             },
             confirmButton = {
                 TextButton(onClick = viewModel::clearLabelScanError) {
-                    Text("我知道了")
+                    Text(stringResource(R.string.action_ack))
                 }
             }
         )
@@ -166,10 +168,10 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
         val labelMicros = label.toMicronutrientTotals()
 
         FoodEntryEditDialog(
-            title = "核对营养成分表建库",
-            confirmLabel = "保存到食物库",
-            gramsLabel = "每份基准",
-            subtitleNote = "AI 已自动回填单位 (${label.servingUnit} / ${label.energyUnit}) 与营养数值，可微调后保存",
+            title = stringResource(R.string.label_verify_title),
+            confirmLabel = stringResource(R.string.btn_save_to_library),
+            gramsLabel = stringResource(R.string.label_serving_base),
+            subtitleNote = stringResource(R.string.label_scan_autofill_note, label.servingUnit, label.energyUnit),
             initialName = label.productName,
             initialGrams = label.servingAmount,
             initialServingUnit = label.servingUnit,
@@ -220,7 +222,7 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = HealthBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
@@ -230,25 +232,26 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
                 ) {
                     BottomTabs.forEach { tab ->
                         val selected = currentRoute == tab.route
+                        val tabLabel = stringResource(tab.labelRes)
                         NavigationBarItem(
                             selected = selected,
                             onClick = { switchTab(tab.route) },
                             icon = {
                                 Icon(
                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label
+                                    contentDescription = tabLabel
                                 )
                             },
                             label = {
                                 Text(
-                                    text = tab.label,
+                                    text = tabLabel,
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = HealthPrimary,
-                                selectedTextColor = HealthPrimary,
-                                indicatorColor = HealthPrimaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -313,10 +316,12 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
                     onUpdateFood = viewModel::updateFoodEntry,
                     onDeleteFood = { deleted ->
                         viewModel.deleteFoodEntry(deleted)
+                        val deletedMsg = context.getString(R.string.food_deleted_msg, deleted.name)
+                        val undoLabel = context.getString(R.string.action_undo)
                         coroutineScope.launch {
                             val result = snackbarHostState.showSnackbar(
-                                message = "已删除「${deleted.name}」",
-                                actionLabel = "撤销",
+                                message = deletedMsg,
+                                actionLabel = undoLabel,
                                 duration = SnackbarDuration.Short
                             )
                             if (result == SnackbarResult.ActionPerformed) {
@@ -395,6 +400,22 @@ fun HealthAppNavHost(viewModel: HealthViewModel) {
                     onSaveCustomFood = viewModel::createOrUpdateCustomFood,
                     onDeleteCustomFood = viewModel::deleteCustomFood
                 )
+            }
+        }
+    }
+}
+
+private fun resolveUiText(context: android.content.Context, uiText: UiText): String {
+    return when (uiText) {
+        is UiText.DynamicString -> uiText.value
+        is UiText.StringResource -> {
+            val resolvedArgs = uiText.args.map { arg ->
+                if (arg is UiText) resolveUiText(context, arg) else arg
+            }
+            if (resolvedArgs.isEmpty()) {
+                context.getString(uiText.resId)
+            } else {
+                context.getString(uiText.resId, *resolvedArgs.toTypedArray())
             }
         }
     }

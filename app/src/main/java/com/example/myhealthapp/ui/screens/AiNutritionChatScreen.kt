@@ -8,7 +8,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -68,6 +67,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,31 +75,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.remote.ParsedFoodItem
 import com.example.myhealthapp.ui.components.CollapsibleFullSpectrumPanel
 import com.example.myhealthapp.ui.components.formatOneDecimal
-import com.example.myhealthapp.ui.theme.AiAccent
-import com.example.myhealthapp.ui.theme.AiBadgeBg
-import com.example.myhealthapp.ui.theme.CarbsAccent
-import com.example.myhealthapp.ui.theme.CarbsSoftBg
-import com.example.myhealthapp.ui.theme.FatAccent
-import com.example.myhealthapp.ui.theme.FatSoftBg
-import com.example.myhealthapp.ui.theme.HealthBackground
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.HealthPrimaryContainer
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.IntakeSoftBg
-import com.example.myhealthapp.ui.theme.ProteinAccent
-import com.example.myhealthapp.ui.theme.ProteinSoftBg
-import com.example.myhealthapp.ui.theme.StepsAccent
-import com.example.myhealthapp.ui.theme.StepsSoftBg
+import com.example.myhealthapp.ui.theme.healthColors
 import com.example.myhealthapp.ui.viewmodel.ChatMessage
 import java.io.File
 import java.time.LocalDate
@@ -122,7 +109,11 @@ fun AiNutritionChatScreen(
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val isToday = remember(targetDateIso) { targetDateIso == LocalDate.now().toString() }
-    val targetDateLabel = if (isToday) "今日饮食" else "$targetDateIso 饮食"
+    val targetDateLabel = if (isToday) {
+        stringResource(R.string.nutrition_target_today)
+    } else {
+        stringResource(R.string.nutrition_target_date, targetDateIso)
+    }
 
     var inputText by rememberSaveable { mutableStateOf("") }
     var selectedImageUriStr by rememberSaveable { mutableStateOf<String?>(null) }
@@ -153,7 +144,11 @@ fun AiNutritionChatScreen(
         if (success && uriStr != null) {
             selectedImageUriStr = uriStr
         } else if (!success) {
-            Toast.makeText(context, "已取消拍照或未获取到照片", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.camera_cancelled_toast),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -163,7 +158,11 @@ fun AiNutritionChatScreen(
             pendingCameraUriStr = uri.toString()
             cameraLauncher.launch(uri)
         }.onFailure { err ->
-            Toast.makeText(context, "无法启动相机：${err.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.camera_launch_error, err.message ?: ""),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -173,30 +172,38 @@ fun AiNutritionChatScreen(
         if (granted) {
             launchCameraSafely()
         } else {
-            Toast.makeText(context, "未授予相机权限，请允许权限或改用相册选图", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.camera_permission_denied),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
     LaunchedEffect(messages.size, isAnalyzing) {
-        val targetIndex = (messages.size + if (isAnalyzing) 1 else 0 - 1).coerceAtLeast(0)
+        val targetIndex = (messages.size + (if (isAnalyzing) 1 else 0) - 1).coerceAtLeast(0)
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(targetIndex)
         }
     }
 
     Scaffold(
-        containerColor = HealthBackground,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            text = if (isToday) "AI 对话识图记账" else "AI 识图记账 · 补录 $targetDateIso",
+                            text = if (isToday) {
+                                stringResource(R.string.ai_chat_title_today)
+                            } else {
+                                stringResource(R.string.ai_chat_title_date, targetDateIso)
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "$geminiModelName · 宏量 + 全谱系脂肪酸/矿物质/维生素估算",
+                            text = stringResource(R.string.ai_chat_subtitle, geminiModelName),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -206,7 +213,7 @@ fun AiNutritionChatScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "返回"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 },
@@ -269,7 +276,7 @@ fun AiNutritionChatScreen(
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Text(
-                        text = "尚未配置 Gemini API Key，点击此处前往「趋势与设置」填写后再开始识图记账 →",
+                        text = stringResource(R.string.ai_chat_no_key_banner),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(12.dp)
@@ -304,16 +311,16 @@ fun AiNutritionChatScreen(
 
                 if (messages.size == 1 && !isAnalyzing) {
                     item {
+                        val prompts = listOf(
+                            stringResource(R.string.ai_chat_sample_1),
+                            stringResource(R.string.ai_chat_sample_2),
+                            stringResource(R.string.ai_chat_sample_3)
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.padding(top = 4.dp)
                         ) {
-                            val prompts = listOf(
-                                "晚饭吃了两块三文鱼和一碗紫米饭",
-                                "早餐：2片全麦吐司、2个水煮蛋、1杯无糖拿铁",
-                                "午餐吃了一份鸡胸肉藜麦西兰花沙拉"
-                            )
                             prompts.forEach { sample ->
                                 SuggestionChip(
                                     onClick = { inputText = sample },
@@ -342,6 +349,12 @@ fun AiNutritionChatScreen(
 
 @Composable
 private fun UserChatBubble(message: ChatMessage) {
+    val displayText = if (message.isImageOnlyDefaultPrompt) {
+        stringResource(R.string.ai_chat_image_only_msg)
+    } else {
+        message.text
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End
@@ -354,13 +367,13 @@ private fun UserChatBubble(message: ChatMessage) {
                 bottomStart = 20.dp,
                 bottomEnd = 20.dp
             ),
-            color = HealthPrimary
+            color = MaterialTheme.colorScheme.primary
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 if (!message.imageUri.isNullOrBlank()) {
                     AsyncImage(
                         model = message.imageUri,
-                        contentDescription = "食物照片",
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -370,9 +383,9 @@ private fun UserChatBubble(message: ChatMessage) {
                     Spacer(modifier = Modifier.height(8.dp))
                 }
                 Text(
-                    text = message.text,
+                    text = displayText,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
@@ -387,6 +400,13 @@ private fun AssistantChatSection(
     onConfirmFood: (String) -> Unit,
     onConfirmAll: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+    val displayText = if (message.isGreeting) {
+        stringResource(R.string.ai_chat_greeting)
+    } else {
+        message.text
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -399,13 +419,13 @@ private fun AssistantChatSection(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(AiBadgeBg),
+                    .background(healthColors.aiBadgeBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
-                    tint = AiAccent,
+                    tint = healthColors.aiAccent,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -418,16 +438,28 @@ private fun AssistantChatSection(
                     bottomStart = 20.dp,
                     bottomEnd = 20.dp
                 ),
-                color = if (message.isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
+                color = if (message.isError) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
                 border = BorderStroke(
                     1.dp,
-                    if (message.isError) MaterialTheme.colorScheme.error.copy(alpha = 0.25f) else HealthOutlineVariant
+                    if (message.isError) {
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.25f)
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    }
                 )
             ) {
                 Text(
-                    text = message.text,
+                    text = displayText,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (message.isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
+                    color = if (message.isError) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                     modifier = Modifier.padding(14.dp)
                 )
             }
@@ -454,7 +486,7 @@ private fun AssistantChatSection(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text("一键将以上 $pendingCount 项全部记入$targetDateLabel")
+                        Text(stringResource(R.string.ai_chat_confirm_all, pendingCount, targetDateLabel))
                     }
                 }
             }
@@ -469,6 +501,7 @@ private fun EditableFoodConfirmationCard(
     onUpdate: (ParsedFoodItem) -> Unit,
     onConfirm: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     var isEditing by remember(item.id) { mutableStateOf(false) }
 
     var nameDraft by remember(item.id, item.name) { mutableStateOf(item.name) }
@@ -484,7 +517,11 @@ private fun EditableFoodConfirmationCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(
             width = 1.dp,
-            color = if (item.isConfirmed) StepsAccent.copy(alpha = 0.45f) else HealthOutlineVariant
+            color = if (item.isConfirmed) {
+                healthColors.stepsAccent.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -501,7 +538,7 @@ private fun EditableFoodConfirmationCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "估算约 ${formatOneDecimal(item.grams)}g · 点击数值可修改",
+                        text = stringResource(R.string.ai_chat_est_grams, formatOneDecimal(item.grams)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -519,15 +556,19 @@ private fun EditableFoodConfirmationCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
-                                contentDescription = "修改数值",
-                                tint = HealthPrimary,
+                                contentDescription = stringResource(R.string.ai_chat_cd_edit),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isEditing) "收起" else "修改",
+                                text = if (isEditing) {
+                                    stringResource(R.string.action_collapse)
+                                } else {
+                                    stringResource(R.string.action_edit)
+                                },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = HealthPrimary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -544,14 +585,14 @@ private fun EditableFoodConfirmationCard(
                             nameDraft = it
                             onUpdate(item.copy(name = it))
                         },
-                        label = { Text("菜名") },
+                        label = { Text(stringResource(R.string.ai_chat_field_name)) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CompactNumberField(
-                            label = "克数 (g)",
+                            label = stringResource(R.string.ai_chat_field_grams),
                             value = gramsDraft,
                             allowDecimal = true,
                             onValueChange = {
@@ -561,7 +602,7 @@ private fun EditableFoodConfirmationCard(
                             modifier = Modifier.weight(1f)
                         )
                         CompactNumberField(
-                            label = "热量 (kcal)",
+                            label = stringResource(R.string.ai_chat_field_calories),
                             value = caloriesDraft,
                             allowDecimal = false,
                             onValueChange = {
@@ -573,7 +614,7 @@ private fun EditableFoodConfirmationCard(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CompactNumberField(
-                            label = "碳水 g",
+                            label = stringResource(R.string.field_carbs_g),
                             value = carbsDraft,
                             allowDecimal = true,
                             onValueChange = {
@@ -583,7 +624,7 @@ private fun EditableFoodConfirmationCard(
                             modifier = Modifier.weight(1f)
                         )
                         CompactNumberField(
-                            label = "蛋白 g",
+                            label = stringResource(R.string.field_protein_g),
                             value = proteinDraft,
                             allowDecimal = true,
                             onValueChange = {
@@ -593,7 +634,7 @@ private fun EditableFoodConfirmationCard(
                             modifier = Modifier.weight(1f)
                         )
                         CompactNumberField(
-                            label = "脂肪 g",
+                            label = stringResource(R.string.field_fat_g),
                             value = fatDraft,
                             allowDecimal = true,
                             onValueChange = {
@@ -613,35 +654,35 @@ private fun EditableFoodConfirmationCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     NutritionStatBox(
-                        label = "热量",
+                        label = stringResource(R.string.ai_chat_box_calories),
                         value = "${item.calories}",
-                        unit = "kcal",
-                        accent = IntakeAccent,
-                        bg = IntakeSoftBg,
+                        unit = stringResource(R.string.unit_kcal),
+                        accent = healthColors.intakeAccent,
+                        bg = healthColors.intakeSoftBg,
                         modifier = Modifier.weight(1.2f)
                     )
                     NutritionStatBox(
-                        label = "碳水",
+                        label = stringResource(R.string.ai_chat_box_carbs),
                         value = formatOneDecimal(item.carbs),
-                        unit = "g",
-                        accent = CarbsAccent,
-                        bg = CarbsSoftBg,
+                        unit = stringResource(R.string.unit_g),
+                        accent = healthColors.carbsAccent,
+                        bg = healthColors.carbsSoftBg,
                         modifier = Modifier.weight(1f)
                     )
                     NutritionStatBox(
-                        label = "蛋白",
+                        label = stringResource(R.string.ai_chat_box_protein),
                         value = formatOneDecimal(item.protein),
-                        unit = "g",
-                        accent = ProteinAccent,
-                        bg = ProteinSoftBg,
+                        unit = stringResource(R.string.unit_g),
+                        accent = healthColors.proteinAccent,
+                        bg = healthColors.proteinSoftBg,
                         modifier = Modifier.weight(1f)
                     )
                     NutritionStatBox(
-                        label = "脂肪",
+                        label = stringResource(R.string.ai_chat_box_fat),
                         value = formatOneDecimal(item.fat),
-                        unit = "g",
-                        accent = FatAccent,
-                        bg = FatSoftBg,
+                        unit = stringResource(R.string.unit_g),
+                        accent = healthColors.fatAccent,
+                        bg = healthColors.fatSoftBg,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -653,7 +694,7 @@ private fun EditableFoodConfirmationCard(
             CollapsibleFullSpectrumPanel(
                 micros = item.toMicronutrientTotals(),
                 isEditing = isEditing && !item.isConfirmed,
-                headerTitle = "完整微量元素与脂肪酸明细",
+                headerTitle = stringResource(R.string.full_spectrum_default_header),
                 onMicrosChange = { updatedMicros ->
                     onUpdate(item.withMicronutrients(updatedMicros))
                 }
@@ -673,7 +714,7 @@ private fun EditableFoodConfirmationCard(
                         onCheckedChange = { checked -> onUpdate(item.copy(saveToLibrary = checked)) }
                     )
                     Text(
-                        text = "同时保存到我的常用食物库",
+                        text = stringResource(R.string.ai_chat_save_library_check),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -686,7 +727,7 @@ private fun EditableFoodConfirmationCard(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    color = StepsSoftBg
+                    color = healthColors.stepsSoftBg
                 ) {
                     Row(
                         modifier = Modifier
@@ -698,14 +739,18 @@ private fun EditableFoodConfirmationCard(
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = StepsAccent,
+                            tint = healthColors.stepsAccent,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (item.saveToLibrary) "已记入${targetDateLabel}并收藏至食物库" else "已记入${targetDateLabel}",
+                            text = if (item.saveToLibrary) {
+                                stringResource(R.string.ai_chat_logged_and_saved, targetDateLabel)
+                            } else {
+                                stringResource(R.string.ai_chat_logged_only, targetDateLabel)
+                            },
                             style = MaterialTheme.typography.labelLarge,
-                            color = StepsAccent
+                            color = healthColors.stepsAccent
                         )
                     }
                 }
@@ -718,12 +763,12 @@ private fun EditableFoodConfirmationCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = HealthPrimary,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(
-                        text = "确认记入$targetDateLabel",
+                        text = stringResource(R.string.ai_chat_confirm_item, targetDateLabel),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -801,6 +846,8 @@ private fun CompactNumberField(
 
 @Composable
 private fun AnalyzingBubble() {
+    val healthColors = MaterialTheme.healthColors
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -809,22 +856,22 @@ private fun AnalyzingBubble() {
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(AiBadgeBg),
+                .background(healthColors.aiBadgeBg),
             contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
-                color = AiAccent
+                color = healthColors.aiAccent
             )
         }
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, HealthOutlineVariant)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Text(
-                text = "正在分析热量、三大营养素与完整微量元素明细…",
+                text = stringResource(R.string.ai_chat_analyzing),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -864,7 +911,7 @@ private fun ChatComposerBar(
                 ) {
                     AsyncImage(
                         model = selectedImageUri,
-                        contentDescription = "待发送照片",
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
@@ -877,13 +924,13 @@ private fun ChatComposerBar(
                             .padding(4.dp)
                             .size(22.dp),
                         shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.65f)
+                        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.78f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "移除照片",
-                                tint = Color.White,
+                                contentDescription = stringResource(R.string.cd_remove_photo),
+                                tint = MaterialTheme.colorScheme.inverseOnSurface,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
@@ -902,8 +949,8 @@ private fun ChatComposerBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PhotoLibrary,
-                        contentDescription = "相册选图",
-                        tint = HealthPrimary
+                        contentDescription = stringResource(R.string.cd_pick_gallery),
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -913,8 +960,8 @@ private fun ChatComposerBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CameraAlt,
-                        contentDescription = "拍照识图",
-                        tint = HealthPrimary
+                        contentDescription = stringResource(R.string.cd_take_photo),
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
 
@@ -923,17 +970,17 @@ private fun ChatComposerBar(
                     onValueChange = onInputChange,
                     placeholder = {
                         Text(
-                            text = "说点什么，或发食物照片…",
+                            text = stringResource(R.string.ai_chat_input_hint),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     },
                     maxLines = 3,
                     shape = RoundedCornerShape(22.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = HealthPrimary,
-                        unfocusedBorderColor = HealthOutlineVariant,
-                        focusedContainerColor = HealthBackground,
-                        unfocusedContainerColor = HealthBackground
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.background,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.background
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -943,14 +990,22 @@ private fun ChatComposerBar(
                     onClick = onSend,
                     enabled = canSend,
                     shape = CircleShape,
-                    color = if (canSend) HealthPrimary else HealthPrimaryContainer.copy(alpha = 0.5f),
+                    color = if (canSend) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                    },
                     modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Send,
-                            contentDescription = "发送",
-                            tint = if (canSend) Color.White else HealthPrimary.copy(alpha = 0.5f),
+                            contentDescription = stringResource(R.string.cd_send_message),
+                            tint = if (canSend) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            },
                             modifier = Modifier.size(20.dp)
                         )
                     }

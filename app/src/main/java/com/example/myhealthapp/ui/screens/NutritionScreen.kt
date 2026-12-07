@@ -64,9 +64,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.local.FoodEntryEntity
 import com.example.myhealthapp.data.local.MicronutrientTotals
 import com.example.myhealthapp.ui.components.FoodEntryEditDialog
@@ -75,23 +78,7 @@ import com.example.myhealthapp.ui.components.MacroProgressBar
 import com.example.myhealthapp.ui.components.MetricIconBadge
 import com.example.myhealthapp.ui.components.NutritionLabelSourceDialog
 import com.example.myhealthapp.ui.components.formatOneDecimal
-import com.example.myhealthapp.ui.theme.AiAccent
-import com.example.myhealthapp.ui.theme.AiBadgeBg
-import com.example.myhealthapp.ui.theme.CarbsAccent
-import com.example.myhealthapp.ui.theme.CarbsSoftBg
-import com.example.myhealthapp.ui.theme.FatAccent
-import com.example.myhealthapp.ui.theme.FatSoftBg
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.HealthPrimaryContainer
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.IntakeSoftBg
-import com.example.myhealthapp.ui.theme.ProteinAccent
-import com.example.myhealthapp.ui.theme.ProteinSoftBg
-import com.example.myhealthapp.ui.theme.SleepAccent
-import com.example.myhealthapp.ui.theme.SleepSoftBg
-import com.example.myhealthapp.ui.theme.StepsAccent
-import com.example.myhealthapp.ui.theme.StepsSoftBg
+import com.example.myhealthapp.ui.theme.healthColors
 import com.example.myhealthapp.ui.viewmodel.TodaySummaryUiState
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -141,12 +128,17 @@ fun NutritionScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val healthColors = MaterialTheme.healthColors
     val todayLocalDate = remember { LocalDate.now() }
     val selectedLocalDate = remember(selectedDateIso) {
         runCatching { LocalDate.parse(selectedDateIso) }.getOrElse { LocalDate.now() }
     }
     val isViewingToday = selectedLocalDate == todayLocalDate
-    val dateActionTargetLabel = if (isViewingToday) "今日饮食" else "$selectedDateIso 饮食"
+    val dateActionTargetLabel = if (isViewingToday) {
+        stringResource(R.string.nutrition_target_today)
+    } else {
+        stringResource(R.string.nutrition_target_date, selectedDateIso)
+    }
 
     var showEntrySheet by remember { mutableStateOf(false) }
     var showLabelScanPicker by rememberSaveable { mutableStateOf(false) }
@@ -176,12 +168,12 @@ fun NutritionScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "选择饮食录入方式",
+                    text = stringResource(R.string.nutrition_sheet_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "支持拍包装营养成分表自动建库，或从常用食物库一键复用。",
+                    text = stringResource(R.string.nutrition_sheet_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -190,10 +182,10 @@ fun NutritionScreen(
 
                 EntryOptionTile(
                     icon = Icons.Rounded.DocumentScanner,
-                    tint = AiAccent,
-                    bg = AiBadgeBg,
-                    title = "拍营养成分表建库",
-                    subtitle = "AI 识别包装背面成分表（自动识别 g/ml/oz 与 kJ/kcal）",
+                    tint = healthColors.aiAccent,
+                    bg = healthColors.aiBadgeBg,
+                    title = stringResource(R.string.nutrition_opt_scan_title),
+                    subtitle = stringResource(R.string.nutrition_opt_scan_sub),
                     onClick = {
                         showEntrySheet = false
                         showLabelScanPicker = true
@@ -202,10 +194,10 @@ fun NutritionScreen(
 
                 EntryOptionTile(
                     icon = Icons.Rounded.BookmarkBorder,
-                    tint = StepsAccent,
-                    bg = StepsSoftBg,
-                    title = "从我的食物库选择 ($customFoodCount)",
-                    subtitle = "一键按份数或自定义 g/ml/oz 记入今日饮食",
+                    tint = healthColors.stepsAccent,
+                    bg = healthColors.stepsSoftBg,
+                    title = stringResource(R.string.nutrition_opt_lib_title, customFoodCount),
+                    subtitle = stringResource(R.string.nutrition_opt_lib_sub),
                     onClick = {
                         showEntrySheet = false
                         onOpenCustomFoodLibrary()
@@ -214,10 +206,10 @@ fun NutritionScreen(
 
                 EntryOptionTile(
                     icon = Icons.Rounded.AddCircleOutline,
-                    tint = ProteinAccent,
-                    bg = ProteinSoftBg,
-                    title = "创建新自定义食物",
-                    subtitle = "支持多单位与 kJ/kcal 实时双向换算，永久存入食物库",
+                    tint = healthColors.proteinAccent,
+                    bg = healthColors.proteinSoftBg,
+                    title = stringResource(R.string.nutrition_opt_create_title),
+                    subtitle = stringResource(R.string.nutrition_opt_create_sub),
                     onClick = {
                         showEntrySheet = false
                         showCreateCustomFoodDialog = true
@@ -226,10 +218,10 @@ fun NutritionScreen(
 
                 EntryOptionTile(
                     icon = Icons.Rounded.EditNote,
-                    tint = IntakeAccent,
-                    bg = IntakeSoftBg,
-                    title = "纯手动单次快速录入",
-                    subtitle = "不走 AI，直接填写食物名、热量与营养素",
+                    tint = healthColors.intakeAccent,
+                    bg = healthColors.intakeSoftBg,
+                    title = stringResource(R.string.nutrition_opt_manual_title),
+                    subtitle = stringResource(R.string.nutrition_opt_manual_sub),
                     onClick = {
                         showEntrySheet = false
                         showAddManualDialog = true
@@ -243,9 +235,13 @@ fun NutritionScreen(
 
     if (showAddManualDialog) {
         FoodEntryEditDialog(
-            title = if (isViewingToday) "手动快速记账" else "补录 $selectedDateIso 饮食",
-            confirmLabel = "记入$dateActionTargetLabel",
-            gramsLabel = "分量",
+            title = if (isViewingToday) {
+                stringResource(R.string.nutrition_manual_dialog_title)
+            } else {
+                stringResource(R.string.nutrition_manual_backfill_title, selectedDateIso)
+            },
+            confirmLabel = stringResource(R.string.nutrition_confirm_log_target, dateActionTargetLabel),
+            gramsLabel = stringResource(R.string.nutrition_serving_label),
             onDismiss = { showAddManualDialog = false },
             onConfirm = { name, amount, unit, calories, carbs, protein, fat, micros, _ ->
                 onAddManualFood(name, amount, unit, calories, carbs, protein, fat, micros)
@@ -256,9 +252,9 @@ fun NutritionScreen(
 
     if (showCreateCustomFoodDialog) {
         FoodEntryEditDialog(
-            title = "创建新自定义食物",
-            confirmLabel = "保存到食物库",
-            gramsLabel = "每份基准",
+            title = stringResource(R.string.nutrition_create_food_title),
+            confirmLabel = stringResource(R.string.btn_save_to_library),
+            gramsLabel = stringResource(R.string.label_serving_base),
             showAlsoLogCheckbox = true,
             onDismiss = { showCreateCustomFoodDialog = false },
             onConfirm = { name, amount, unit, calories, carbs, protein, fat, micros, alsoLog ->
@@ -271,10 +267,10 @@ fun NutritionScreen(
     editingEntry?.let { entry ->
         val entryMicros = entry.toMicronutrientTotals()
         FoodEntryEditDialog(
-            title = "编辑饮食记录 (${entry.date})",
-            confirmLabel = "保存修改",
-            gramsLabel = "分量",
-            subtitleNote = "修改分量时会自动按比例同步热量与营养素，也可单独微调任意项",
+            title = stringResource(R.string.nutrition_edit_entry_title, entry.date),
+            confirmLabel = stringResource(R.string.nutrition_confirm_save_changes),
+            gramsLabel = stringResource(R.string.nutrition_serving_label),
+            subtitleNote = stringResource(R.string.nutrition_edit_entry_sub),
             initialName = entry.name,
             initialGrams = entry.grams,
             initialServingUnit = entry.servingUnit,
@@ -314,12 +310,12 @@ fun NutritionScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column {
                         Text(
-                            text = "详细营养追踪 · 支持历史翻看与补录",
+                            text = stringResource(R.string.nutrition_subtitle),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "饮食记账",
+                            text = stringResource(R.string.nutrition_title),
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -354,8 +350,8 @@ fun NutritionScreen(
                             .height(54.dp),
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = HealthPrimary,
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Icon(
@@ -366,9 +362,9 @@ fun NutritionScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (isViewingToday) {
-                                "AI 对话识图与文字记账"
+                                stringResource(R.string.nutrition_ai_cta_today)
                             } else {
-                                "AI 识图/文字补录 ($selectedDateIso)"
+                                stringResource(R.string.nutrition_ai_cta_date, selectedDateIso)
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
@@ -410,8 +406,8 @@ fun NutritionScreen(
                         onClick = { showLabelScanPicker = true },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp),
-                        color = AiBadgeBg.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, AiAccent.copy(alpha = 0.22f))
+                        color = healthColors.aiBadgeBg.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, healthColors.aiAccent.copy(alpha = 0.22f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -420,20 +416,20 @@ fun NutritionScreen(
                             Icon(
                                 imageVector = Icons.Rounded.DocumentScanner,
                                 contentDescription = null,
-                                tint = AiAccent,
+                                tint = healthColors.aiAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = "拍成分表建库",
+                                    text = stringResource(R.string.nutrition_scan_shortcut_title),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = AiAccent
+                                    color = healthColors.aiAccent
                                 )
                                 Text(
-                                    text = "识别 kJ/kcal",
+                                    text = stringResource(R.string.nutrition_scan_shortcut_sub),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = AiAccent.copy(alpha = 0.8f)
+                                    color = healthColors.aiAccent.copy(alpha = 0.8f)
                                 )
                             }
                         }
@@ -444,7 +440,7 @@ fun NutritionScreen(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, HealthOutlineVariant)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -453,18 +449,18 @@ fun NutritionScreen(
                             Icon(
                                 imageVector = Icons.Rounded.BookmarkBorder,
                                 contentDescription = null,
-                                tint = StepsAccent,
+                                tint = healthColors.stepsAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = "我的食物库",
+                                    text = stringResource(R.string.nutrition_lib_shortcut_title),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "$customFoodCount 种常用食物",
+                                    text = stringResource(R.string.nutrition_lib_shortcut_sub, customFoodCount),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -485,16 +481,16 @@ fun NutritionScreen(
                 ) {
                     Text(
                         text = if (isViewingToday) {
-                            "今日饮食记录 (${entries.size})"
+                            stringResource(R.string.nutrition_entries_today, entries.size)
                         } else {
-                            "$selectedDateIso 饮食记录 (${entries.size})"
+                            stringResource(R.string.nutrition_entries_date, selectedDateIso, entries.size)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     if (entries.isNotEmpty()) {
                         Text(
-                            text = "点击改分量/编辑 · 左滑删除",
+                            text = stringResource(R.string.nutrition_entries_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -532,12 +528,12 @@ fun NutritionScreen(
                 .align(Alignment.BottomEnd)
                 .padding(20.dp),
             shape = RoundedCornerShape(18.dp),
-            containerColor = HealthPrimaryContainer,
-            contentColor = HealthPrimary
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,
-                contentDescription = "饮食录入面板"
+                contentDescription = stringResource(R.string.cd_fab_add_food)
             )
         }
     }
@@ -548,10 +544,12 @@ private fun MicronutrientsEntryCard(
     micronutrients: MicronutrientTotals,
     onClick: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
+
     HealthCard(
         modifier = Modifier.fillMaxWidth(),
-        containerColor = SleepSoftBg.copy(alpha = 0.6f),
-        borderColor = SleepAccent.copy(alpha = 0.22f),
+        containerColor = healthColors.sleepSoftBg.copy(alpha = 0.6f),
+        borderColor = healthColors.sleepAccent.copy(alpha = 0.22f),
         onClick = onClick
     ) {
         Row(
@@ -565,31 +563,34 @@ private fun MicronutrientsEntryCard(
             ) {
                 MetricIconBadge(
                     icon = Icons.Rounded.Science,
-                    tint = SleepAccent,
-                    backgroundColor = Color.White
+                    tint = healthColors.sleepAccent,
+                    backgroundColor = MaterialTheme.colorScheme.surface
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "查看完整营养素与微量元素详情",
+                        text = stringResource(R.string.nutrition_micros_card_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E2656)
+                        color = healthColors.sleepCardTitle
                     )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "纤维 ${formatOneDecimal(micronutrients.fiberGrams.toDouble())}g · " +
-                            "钠 ${micronutrients.sodiumMg.toInt()}mg · " +
-                            "维C ${formatOneDecimal(micronutrients.vitaminCMg.toDouble())}mg",
+                        text = stringResource(
+                            R.string.nutrition_micros_card_summary,
+                            formatOneDecimal(micronutrients.fiberGrams.toDouble()),
+                            micronutrients.sodiumMg.toInt(),
+                            formatOneDecimal(micronutrients.vitaminCMg.toDouble())
+                        ),
                         style = MaterialTheme.typography.labelSmall,
-                        color = SleepAccent
+                        color = healthColors.sleepAccent
                     )
                 }
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = "进入详情",
-                tint = SleepAccent
+                contentDescription = null,
+                tint = healthColors.sleepAccent
             )
         }
     }
@@ -608,7 +609,7 @@ private fun EntryOptionTile(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, HealthOutlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -648,14 +649,15 @@ private fun NutritionDateControlBar(
     onOpenCalendarPicker: () -> Unit,
     onJumpToToday: () -> Unit
 ) {
+    val activeLocale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val isToday = selectedDate == todayDate
     val isoStr = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
     val dayTag = when (selectedDate) {
-        todayDate -> "今天"
-        todayDate.minusDays(1) -> "昨天"
-        todayDate.minusDays(2) -> "前天"
-        todayDate.plusDays(1) -> "明天"
-        else -> selectedDate.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.SIMPLIFIED_CHINESE)
+        todayDate -> stringResource(R.string.today)
+        todayDate.minusDays(1) -> stringResource(R.string.yesterday)
+        todayDate.minusDays(2) -> stringResource(R.string.day_before_yesterday)
+        todayDate.plusDays(1) -> stringResource(R.string.tomorrow)
+        else -> selectedDate.dayOfWeek.getDisplayName(TextStyle.SHORT, activeLocale)
     }
 
     Surface(
@@ -664,7 +666,11 @@ private fun NutritionDateControlBar(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (isToday) HealthOutlineVariant else HealthPrimary.copy(alpha = 0.45f)
+            color = if (isToday) {
+                MaterialTheme.colorScheme.outlineVariant
+            } else {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            }
         )
     ) {
         Row(
@@ -685,8 +691,8 @@ private fun NutritionDateControlBar(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                        contentDescription = "前一天",
-                        tint = HealthPrimary,
+                        contentDescription = stringResource(R.string.nutrition_cd_prev_day),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -704,8 +710,8 @@ private fun NutritionDateControlBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.CalendarMonth,
-                    contentDescription = "选择日期",
-                    tint = HealthPrimary,
+                    contentDescription = stringResource(R.string.nutrition_cd_pick_date),
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -713,19 +719,23 @@ private fun NutritionDateControlBar(
                     text = "$isoStr ($dayTag)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (isToday) MaterialTheme.colorScheme.onSurface else HealthPrimary
+                    color = if (isToday) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
                 )
                 if (!isToday) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         onClick = onJumpToToday,
                         shape = RoundedCornerShape(8.dp),
-                        color = HealthPrimaryContainer
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = "回今天",
+                            text = stringResource(R.string.nutrition_jump_today),
                             style = MaterialTheme.typography.labelSmall,
-                            color = HealthPrimary,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
@@ -744,8 +754,8 @@ private fun NutritionDateControlBar(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = "后一天",
-                        tint = HealthPrimary,
+                        contentDescription = stringResource(R.string.nutrition_cd_next_day),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -760,11 +770,16 @@ private fun NutritionOverviewCard(
     selectedDateIso: String,
     isToday: Boolean
 ) {
+    val healthColors = MaterialTheme.healthColors
     val calProgress = if (summary.targetCalories > 0) {
         (summary.consumedCalories.toFloat() / summary.targetCalories.toFloat()).coerceIn(0f, 1f)
     } else 0f
     val diff = summary.targetCalories - summary.consumedCalories
-    val statusText = if (diff >= 0) "还可摄入 $diff kcal" else "已超出 ${-diff} kcal"
+    val statusText = if (diff >= 0) {
+        stringResource(R.string.nutrition_remaining_kcal, diff)
+    } else {
+        stringResource(R.string.nutrition_exceeded_kcal, -diff)
+    }
 
     HealthCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -774,7 +789,11 @@ private fun NutritionOverviewCard(
         ) {
             Column {
                 Text(
-                    text = if (isToday) "今日已摄入总热量" else "$selectedDateIso 已摄入总热量",
+                    text = if (isToday) {
+                        stringResource(R.string.nutrition_overview_today)
+                    } else {
+                        stringResource(R.string.nutrition_overview_date, selectedDateIso)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -787,7 +806,7 @@ private fun NutritionOverviewCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "/ ${summary.targetCalories} kcal",
+                        text = "/ ${summary.targetCalories} ${stringResource(R.string.unit_kcal)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 5.dp)
@@ -797,12 +816,12 @@ private fun NutritionOverviewCard(
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (diff >= 0) IntakeSoftBg else MaterialTheme.colorScheme.errorContainer
+                color = if (diff >= 0) healthColors.intakeSoftBg else MaterialTheme.colorScheme.errorContainer
             ) {
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (diff >= 0) IntakeAccent else MaterialTheme.colorScheme.error,
+                    color = if (diff >= 0) healthColors.intakeAccent else MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
@@ -816,8 +835,8 @@ private fun NutritionOverviewCard(
                 .fillMaxWidth()
                 .height(10.dp)
                 .clip(RoundedCornerShape(5.dp)),
-            color = IntakeAccent,
-            trackColor = IntakeSoftBg,
+            color = healthColors.intakeAccent,
+            trackColor = healthColors.intakeSoftBg,
             strokeCap = StrokeCap.Round
         )
 
@@ -825,25 +844,25 @@ private fun NutritionOverviewCard(
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MacroProgressBar(
-                label = "碳水化合物",
+                label = stringResource(R.string.macro_carbs),
                 currentGrams = summary.consumedCarbs,
                 targetGrams = summary.targetCarbs,
-                accentColor = CarbsAccent,
-                trackColor = CarbsSoftBg
+                accentColor = healthColors.carbsAccent,
+                trackColor = healthColors.carbsSoftBg
             )
             MacroProgressBar(
-                label = "蛋白质",
+                label = stringResource(R.string.macro_protein),
                 currentGrams = summary.consumedProtein,
                 targetGrams = summary.targetProtein,
-                accentColor = ProteinAccent,
-                trackColor = ProteinSoftBg
+                accentColor = healthColors.proteinAccent,
+                trackColor = healthColors.proteinSoftBg
             )
             MacroProgressBar(
-                label = "脂肪",
+                label = stringResource(R.string.macro_fat),
                 currentGrams = summary.consumedFat,
                 targetGrams = summary.targetFat,
-                accentColor = FatAccent,
-                trackColor = FatSoftBg
+                accentColor = healthColors.fatAccent,
+                trackColor = healthColors.fatSoftBg
             )
         }
     }
@@ -867,18 +886,19 @@ private fun SwipeableFoodEntryItem(
             }
         },
         backgroundContent = {
+            val isTriggered = dismissState.targetValue == SwipeToDismissBoxValue.EndToStart
             val bgColor by animateColorAsState(
-                targetValue = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
-                    Color(0xFFD9383A)
+                targetValue = if (isTriggered) {
+                    MaterialTheme.colorScheme.error
                 } else {
-                    Color(0xFFFCE8E8)
+                    MaterialTheme.colorScheme.errorContainer
                 },
                 label = "swipeDeleteBg"
             )
-            val iconColor = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
-                Color.White
+            val iconColor = if (isTriggered) {
+                MaterialTheme.colorScheme.onError
             } else {
-                Color(0xFFD9383A)
+                MaterialTheme.colorScheme.onErrorContainer
             }
             Box(
                 modifier = Modifier
@@ -890,14 +910,14 @@ private fun SwipeableFoodEntryItem(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "删除",
+                        text = stringResource(R.string.action_delete),
                         style = MaterialTheme.typography.labelLarge,
                         color = iconColor
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "删除记录",
+                        contentDescription = stringResource(R.string.action_delete),
                         tint = iconColor
                     )
                 }
@@ -913,6 +933,7 @@ private fun FoodEntryCard(
     entry: FoodEntryEntity,
     onClick: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     val timeStr = remember(entry.timestamp) {
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(entry.timestamp))
     }
@@ -937,17 +958,30 @@ private fun FoodEntryCard(
                     when (entry.source) {
                         "AI" -> {
                             Spacer(modifier = Modifier.width(6.dp))
-                            SourceBadge("AI", AiAccent, AiBadgeBg)
+                            SourceBadge(
+                                label = stringResource(R.string.nutrition_source_ai),
+                                textColor = healthColors.aiAccent,
+                                bgColor = healthColors.aiBadgeBg
+                            )
                         }
                         "LIBRARY" -> {
                             Spacer(modifier = Modifier.width(6.dp))
-                            SourceBadge("食物库", StepsAccent, StepsSoftBg)
+                            SourceBadge(
+                                label = stringResource(R.string.nutrition_source_library),
+                                textColor = healthColors.stepsAccent,
+                                bgColor = healthColors.stepsSoftBg
+                            )
                         }
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "$timeStr · 约 ${formatOneDecimal(entry.grams)} $unit",
+                    text = stringResource(
+                        R.string.nutrition_entry_time_portion,
+                        timeStr,
+                        formatOneDecimal(entry.grams),
+                        unit
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -958,11 +992,11 @@ private fun FoodEntryCard(
                     text = "${entry.calories}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = IntakeAccent
+                    color = healthColors.intakeAccent
                 )
                 Spacer(modifier = Modifier.width(3.dp))
                 Text(
-                    text = "kcal",
+                    text = stringResource(R.string.unit_kcal),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 2.dp)
@@ -973,9 +1007,21 @@ private fun FoodEntryCard(
         Spacer(modifier = Modifier.height(10.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MacroPill("碳水 ${formatOneDecimal(entry.carbs)}g", CarbsAccent, CarbsSoftBg)
-            MacroPill("蛋白 ${formatOneDecimal(entry.protein)}g", ProteinAccent, ProteinSoftBg)
-            MacroPill("脂肪 ${formatOneDecimal(entry.fat)}g", FatAccent, FatSoftBg)
+            MacroPill(
+                text = stringResource(R.string.portion_pill_carbs, formatOneDecimal(entry.carbs)),
+                textColor = healthColors.carbsAccent,
+                bgColor = healthColors.carbsSoftBg
+            )
+            MacroPill(
+                text = stringResource(R.string.portion_pill_protein, formatOneDecimal(entry.protein)),
+                textColor = healthColors.proteinAccent,
+                bgColor = healthColors.proteinSoftBg
+            )
+            MacroPill(
+                text = stringResource(R.string.portion_pill_fat, formatOneDecimal(entry.fat)),
+                textColor = healthColors.fatAccent,
+                bgColor = healthColors.fatSoftBg
+            )
         }
     }
 }
@@ -1033,15 +1079,19 @@ private fun EmptyNutritionCard(
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = if (isToday) "今天还没有记录饮食" else "$selectedDateIso 还没有饮食记录",
+                text = if (isToday) {
+                    stringResource(R.string.nutrition_empty_today)
+                } else {
+                    stringResource(R.string.nutrition_empty_date, selectedDateIso)
+                },
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (isToday) {
-                    "发照片给 AI 自动估算宏量与微量营养素，或拍营养成分表一键建库"
+                    stringResource(R.string.nutrition_empty_today_sub)
                 } else {
-                    "支持为该历史日期补记饮食：可通过 AI 识图、食物库或右下角 + 手动录入"
+                    stringResource(R.string.nutrition_empty_date_sub)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1058,13 +1108,13 @@ private fun EmptyNutritionCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("我的食物库")
+                    Text(stringResource(R.string.nutrition_btn_library))
                 }
                 Button(
                     onClick = onOpenAiChat,
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("去 AI 识图记账")
+                    Text(stringResource(R.string.nutrition_btn_ai))
                 }
             }
         }

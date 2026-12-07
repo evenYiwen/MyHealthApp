@@ -52,23 +52,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.local.WeeklyReportEntity
-import com.example.myhealthapp.data.repository.PeriodPrecheckStats
-import com.example.myhealthapp.ui.theme.AiAccent
-import com.example.myhealthapp.ui.theme.AiBadgeBg
-import com.example.myhealthapp.ui.theme.AiGradientEnd
-import com.example.myhealthapp.ui.theme.AiGradientStart
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.IntakeSoftBg
-import com.example.myhealthapp.ui.theme.ProteinAccent
-import com.example.myhealthapp.ui.theme.SleepAccent
-import com.example.myhealthapp.ui.theme.StepsAccent
-import com.example.myhealthapp.ui.theme.StepsSoftBg
+import com.example.myhealthapp.ui.theme.healthColors
 import com.example.myhealthapp.ui.viewmodel.PeriodReviewUiState
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -91,6 +81,7 @@ fun AiPeriodReviewModuleCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val healthColors = MaterialTheme.healthColors
     val today = remember { LocalDate.now() }
     val startLocal = remember(reviewState.startDateIso) {
         runCatching { LocalDate.parse(reviewState.startDateIso) }.getOrElse { today.minusDays(6) }
@@ -106,8 +97,8 @@ fun AiPeriodReviewModuleCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, AiAccent.copy(alpha = 0.22f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, healthColors.aiAccent.copy(alpha = 0.28f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -115,7 +106,7 @@ fun AiPeriodReviewModuleCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(AiGradientStart, AiGradientEnd)))
+                    .background(Brush.linearGradient(listOf(healthColors.aiGradientStart, healthColors.aiGradientEnd)))
                     .padding(horizontal = 18.dp, vertical = 14.dp)
             ) {
                 Row(
@@ -128,28 +119,28 @@ fun AiPeriodReviewModuleCard(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(AiBadgeBg),
+                                .background(healthColors.aiBadgeBg),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = AiAccent,
+                                tint = healthColors.aiAccent,
                                 modifier = Modifier.size(19.dp)
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "AI 周期健康与营养复盘",
+                                text = stringResource(R.string.period_review_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF10243E)
+                                color = healthColors.aiTitleText
                             )
                             Text(
-                                text = "$modelName · 手动触发 · 有效日四维深度分析",
+                                text = stringResource(R.string.period_review_subtitle, modelName),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AiAccent.copy(alpha = 0.9f)
+                                color = healthColors.aiAccent
                             )
                         }
                     }
@@ -167,7 +158,7 @@ fun AiPeriodReviewModuleCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "选择复盘周期（共 ${pre.totalDays} 天）",
+                        text = stringResource(R.string.period_select_range, pre.totalDays),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -176,13 +167,13 @@ fun AiPeriodReviewModuleCard(
                         FilterChip(
                             selected = isLast7Days,
                             onClick = { onSelectQuickPreset(7) },
-                            label = { Text("最近 7 天", style = MaterialTheme.typography.labelSmall) },
+                            label = { Text(stringResource(R.string.period_preset_7d), style = MaterialTheme.typography.labelSmall) },
                             shape = RoundedCornerShape(10.dp)
                         )
                         FilterChip(
                             selected = isLast14Days,
                             onClick = { onSelectQuickPreset(14) },
-                            label = { Text("最近 14 天", style = MaterialTheme.typography.labelSmall) },
+                            label = { Text(stringResource(R.string.period_preset_14d), style = MaterialTheme.typography.labelSmall) },
                             shape = RoundedCornerShape(10.dp)
                         )
                     }
@@ -194,7 +185,7 @@ fun AiPeriodReviewModuleCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     DateRangeSelectorBox(
-                        label = "起始日期",
+                        label = stringResource(R.string.period_start_date),
                         dateIso = reviewState.startDateIso,
                         onClick = {
                             DatePickerDialog(
@@ -213,13 +204,13 @@ fun AiPeriodReviewModuleCard(
                     )
 
                     Text(
-                        text = "至",
+                        text = stringResource(R.string.period_to),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     DateRangeSelectorBox(
-                        label = "结束日期",
+                        label = stringResource(R.string.period_end_date),
                         dateIso = reviewState.endDateIso,
                         onClick = {
                             DatePickerDialog(
@@ -238,12 +229,12 @@ fun AiPeriodReviewModuleCard(
                     )
                 }
 
-                // 2. Pre-check Data Panel ("生成前数据预检")
+                // 2. Pre-check Data Panel
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFF6F8FB),
-                    border = BorderStroke(1.dp, HealthOutlineVariant)
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -254,16 +245,19 @@ fun AiPeriodReviewModuleCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.FactCheck,
                                     contentDescription = null,
-                                    tint = HealthPrimary,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "生成前数据预检（确认无漏记后点击生成）",
+                                    text = stringResource(R.string.period_precheck_title),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -275,7 +269,7 @@ fun AiPeriodReviewModuleCard(
                                     onClick = onSyncGarminRange,
                                     enabled = !reviewState.isSyncingGarminRange,
                                     shape = RoundedCornerShape(8.dp),
-                                    color = StepsSoftBg
+                                    color = healthColors.stepsSoftBg
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -285,21 +279,25 @@ fun AiPeriodReviewModuleCard(
                                             CircularProgressIndicator(
                                                 modifier = Modifier.size(12.dp),
                                                 strokeWidth = 1.8.dp,
-                                                color = StepsAccent
+                                                color = healthColors.stepsAccent
                                             )
                                         } else {
                                             Icon(
                                                 imageVector = Icons.Rounded.Sync,
-                                                contentDescription = "同步区间 Garmin",
-                                                tint = StepsAccent,
+                                                contentDescription = stringResource(R.string.period_sync_garmin),
+                                                tint = healthColors.stepsAccent,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                         }
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = if (reviewState.isSyncingGarminRange) "拉取中…" else "拉取Garmin",
+                                            text = if (reviewState.isSyncingGarminRange) {
+                                                stringResource(R.string.period_syncing_garmin)
+                                            } else {
+                                                stringResource(R.string.period_sync_garmin)
+                                            },
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = StepsAccent
+                                            color = healthColors.stepsAccent
                                         )
                                     }
                                 }
@@ -312,47 +310,64 @@ fun AiPeriodReviewModuleCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             PrecheckMetricCell(
-                                title = "有效饮食天数",
-                                value = "${pre.validDietDays} / ${pre.totalDays} 天",
-                                accent = if (pre.validDietDays > 0) StepsAccent else IntakeAccent,
+                                title = stringResource(R.string.period_valid_diet_days),
+                                value = stringResource(R.string.period_days_ratio, pre.validDietDays, pre.totalDays),
+                                accent = if (pre.validDietDays > 0) healthColors.stepsAccent else healthColors.intakeAccent,
                                 modifier = Modifier.weight(1f)
                             )
                             PrecheckMetricCell(
-                                title = "有效日均热量",
-                                value = if (pre.validDietDays > 0) "${pre.avgCalories} kcal" else "暂无记录",
-                                subtitle = "目标 $targetCalories kcal",
-                                accent = IntakeAccent,
+                                title = stringResource(R.string.period_avg_calories),
+                                value = if (pre.validDietDays > 0) {
+                                    stringResource(R.string.period_avg_calories_val, pre.avgCalories)
+                                } else {
+                                    stringResource(R.string.period_no_data)
+                                },
+                                subtitle = stringResource(R.string.period_target_kcal_sub, targetCalories),
+                                accent = healthColors.intakeAccent,
                                 modifier = Modifier.weight(1f)
                             )
                         }
 
                         Text(
                             text = if (pre.validDietDays > 0) {
-                                "日均宏量：蛋白质 ${formatOneDecimal(pre.avgProteinG)}g · 碳水 ${formatOneDecimal(pre.avgCarbsG)}g · 脂肪 ${formatOneDecimal(pre.avgFatG)}g"
+                                stringResource(
+                                    R.string.period_avg_macros,
+                                    formatOneDecimal(pre.avgProteinG),
+                                    formatOneDecimal(pre.avgCarbsG),
+                                    formatOneDecimal(pre.avgFatG)
+                                )
                             } else {
-                                "提示：该日期区间内尚未记录饮食，可在「饮食记账」页切换日期补录"
+                                stringResource(R.string.period_empty_diet_hint)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        HorizontalDivider(color = HealthOutlineVariant)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                         // Garmin / Activity pre-check row
                         val sleepText = if (pre.avgSleepMinutes > 0) {
-                            "${pre.avgSleepMinutes / 60}h${pre.avgSleepMinutes % 60}m"
+                            stringResource(R.string.sleep_duration_hm, pre.avgSleepMinutes / 60, pre.avgSleepMinutes % 60)
                         } else "--"
-                        val rhrText = pre.avgRestingHrBpm?.let { "${it} bpm" } ?: "--"
+                        val rhrText = pre.avgRestingHrBpm?.let { "$it ${stringResource(R.string.unit_bpm)}" } ?: "--"
+                        val garminTag = if (pre.garminActivityDays > 0) {
+                            stringResource(R.string.period_vitals_garmin_tag, pre.garminActivityDays)
+                        } else ""
 
                         Text(
-                            text = "区间体征均值（有效 ${pre.validActivityDays} 天" +
-                                (if (pre.garminActivityDays > 0) " · 含 Garmin ${pre.garminActivityDays} 天" else "") + "）：",
+                            text = stringResource(R.string.period_vitals_header, pre.validActivityDays, garminTag),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = ProteinAccent
+                            color = healthColors.proteinAccent
                         )
                         Text(
-                            text = "日均步数 ${pre.avgSteps} 步 · 活动消耗 ${pre.avgActiveBurnKcal} kcal · 平均睡眠 $sleepText · 静息心率 $rhrText",
+                            text = stringResource(
+                                R.string.period_vitals_line,
+                                pre.avgSteps,
+                                pre.avgActiveBurnKcal,
+                                sleepText,
+                                rhrText
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -362,13 +377,13 @@ fun AiPeriodReviewModuleCard(
                 if (!reviewState.generationError.isNullOrBlank()) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.errorContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = reviewState.generationError,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.padding(10.dp)
                         )
                     }
@@ -386,19 +401,19 @@ fun AiPeriodReviewModuleCard(
                         .height(50.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = HealthPrimary,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     if (reviewState.isGeneratingReport) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.2.dp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "正在深度复盘分析（支持 503 自动退避重试）…",
+                            text = stringResource(R.string.period_generating_btn),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -410,7 +425,11 @@ fun AiPeriodReviewModuleCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (!hasGeminiKey) "请先在下方配置 Gemini Key 后生成复盘" else "生成周期 AI 深度复盘",
+                            text = if (!hasGeminiKey) {
+                                stringResource(R.string.period_no_key_btn)
+                            } else {
+                                stringResource(R.string.period_generate_btn)
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -433,7 +452,7 @@ private fun DateRangeSelectorBox(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, HealthOutlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -450,13 +469,13 @@ private fun DateRangeSelectorBox(
                     text = dateIso,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = HealthPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Icon(
                 imageVector = Icons.Rounded.CalendarMonth,
                 contentDescription = label,
-                tint = HealthPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -500,6 +519,7 @@ fun WeeklyReportHistorySectionCard(
     onDeleteReport: (WeeklyReportEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val healthColors = MaterialTheme.healthColors
     HealthCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -509,18 +529,18 @@ fun WeeklyReportHistorySectionCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MetricIconBadge(
                     icon = Icons.Rounded.Description,
-                    tint = SleepAccent,
-                    backgroundColor = AiBadgeBg
+                    tint = healthColors.sleepAccent,
+                    backgroundColor = healthColors.aiBadgeBg
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "历史周期复盘存档 (${reports.size})",
+                        text = stringResource(R.string.period_archive_title, reports.size),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "保存在本地数据库，点击可查看完整四维复盘详情或删除",
+                        text = stringResource(R.string.period_archive_sub),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -533,11 +553,11 @@ fun WeeklyReportHistorySectionCard(
         if (reports.isEmpty()) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = IntakeSoftBg.copy(alpha = 0.5f),
+                color = healthColors.intakeSoftBg.copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "暂无历史周期复盘记录。在页面顶部选好日期范围并点击「生成周期 AI 深度复盘」后，报告会自动存档至此处。",
+                    text = stringResource(R.string.period_archive_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(12.dp)
@@ -573,8 +593,8 @@ private fun SavedReportItemRow(
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF7F9FC),
-        border = BorderStroke(1.dp, HealthOutlineVariant)
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
@@ -587,11 +607,17 @@ private fun SavedReportItemRow(
                     text = "${report.startDate} ~ ${report.endDate}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = HealthPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "有效饮食 ${report.validDietDays} 天 · 日均 ${report.avgCalories} kcal · 蛋白 ${formatOneDecimal(report.avgProteinG)}g · ${report.avgSteps} 步",
+                    text = stringResource(
+                        R.string.period_archive_item_summary,
+                        report.validDietDays,
+                        report.avgCalories,
+                        formatOneDecimal(report.avgProteinG),
+                        report.avgSteps
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -605,24 +631,24 @@ private fun SavedReportItemRow(
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "生成于 $createdStr · ${report.modelName}",
+                    text = stringResource(R.string.period_archive_generated_at, createdStr, report.modelName),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                 )
             }
 
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "删除复盘报告",
+                    contentDescription = stringResource(R.string.cd_delete_report),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = "查看详情",
-                tint = HealthPrimary,
+                contentDescription = stringResource(R.string.cd_view_report),
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -635,6 +661,7 @@ fun WeeklyReportDetailDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     val createdStr = remember(report.createdAt) {
         SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(report.createdAt))
     }
@@ -645,15 +672,15 @@ fun WeeklyReportDetailDialog(
         title = {
             Column {
                 Text(
-                    text = "周期 AI 深度复盘报告",
+                    text = stringResource(R.string.period_dialog_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${report.startDate} 至 ${report.endDate} · 生成于 $createdStr",
+                    text = stringResource(R.string.period_dialog_meta, report.startDate, report.endDate, createdStr),
                     style = MaterialTheme.typography.labelSmall,
-                    color = HealthPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         },
@@ -667,18 +694,28 @@ fun WeeklyReportDetailDialog(
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = StepsSoftBg,
+                    color = healthColors.stepsSoftBg,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     val sleepStr = if (report.avgSleepMinutes > 0) {
-                        "${report.avgSleepMinutes / 60}h${report.avgSleepMinutes % 60}m"
+                        stringResource(R.string.sleep_duration_hm, report.avgSleepMinutes / 60, report.avgSleepMinutes % 60)
                     } else "--"
                     val rhrStr = report.avgRestingHrBpm?.let { "${it}bpm" } ?: "--"
                     Text(
-                        text = "有效饮食 ${report.validDietDays} 天 | 日均 ${report.avgCalories} kcal（P:${formatOneDecimal(report.avgProteinG)}g C:${formatOneDecimal(report.avgCarbsG)}g F:${formatOneDecimal(report.avgFatG)}g）\n" +
-                            "日均步数 ${report.avgSteps} 步 | 活动消耗 ${report.avgActiveBurnKcal} kcal | 睡眠 $sleepStr | RHR $rhrStr",
+                        text = stringResource(
+                            R.string.period_dialog_stats,
+                            report.validDietDays,
+                            report.avgCalories,
+                            formatOneDecimal(report.avgProteinG),
+                            formatOneDecimal(report.avgCarbsG),
+                            formatOneDecimal(report.avgFatG),
+                            report.avgSteps,
+                            report.avgActiveBurnKcal,
+                            sleepStr,
+                            rhrStr
+                        ),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF1B3A2F),
+                        color = healthColors.stepsBannerText,
                         modifier = Modifier.padding(10.dp)
                     )
                 }
@@ -697,12 +734,12 @@ fun WeeklyReportDetailDialog(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("关闭")
+                Text(stringResource(R.string.action_close))
             }
         },
         dismissButton = {
             TextButton(onClick = onDelete) {
-                Text("删除此存档", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.period_dialog_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     )

@@ -8,7 +8,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,22 +61,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.example.myhealthapp.R
 import com.example.myhealthapp.data.local.CustomFoodEntity
 import com.example.myhealthapp.data.local.MicronutrientTotals
-import com.example.myhealthapp.ui.theme.CarbsAccent
-import com.example.myhealthapp.ui.theme.FatAccent
-import com.example.myhealthapp.ui.theme.HealthOutlineVariant
-import com.example.myhealthapp.ui.theme.HealthPrimary
-import com.example.myhealthapp.ui.theme.HealthPrimaryContainer
-import com.example.myhealthapp.ui.theme.HealthSurface
-import com.example.myhealthapp.ui.theme.IntakeAccent
-import com.example.myhealthapp.ui.theme.IntakeSoftBg
-import com.example.myhealthapp.ui.theme.ProteinAccent
+import com.example.myhealthapp.ui.theme.healthColors
 import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -86,8 +80,8 @@ private const val KJ_PER_KCAL = 4.184
 @Composable
 fun HealthCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = HealthSurface,
-    borderColor: Color = HealthOutlineVariant,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -183,7 +177,7 @@ fun MacroProgressBar(
                 )
             }
             Text(
-                text = "${formatOneDecimal(currentGrams)}g / ${targetGrams}g",
+                text = stringResource(R.string.macro_progress_grams, formatOneDecimal(currentGrams), targetGrams),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -222,7 +216,7 @@ fun ActivityEditDialog(
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = "更新今日活动与体征",
+                text = stringResource(R.string.activity_dialog_title),
                 style = MaterialTheme.typography.titleLarge
             )
         },
@@ -232,7 +226,7 @@ fun ActivityEditDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "可在「趋势与设置」配置 Garmin Personal Data API 自动同步，也可在此手动填写或读取模拟数据。",
+                    text = stringResource(R.string.activity_dialog_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -240,7 +234,7 @@ fun ActivityEditDialog(
                 OutlinedTextField(
                     value = burnText,
                     onValueChange = { burnText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("活动消耗 (kcal)") },
+                    label = { Text(stringResource(R.string.activity_field_burn)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(14.dp),
@@ -250,7 +244,7 @@ fun ActivityEditDialog(
                 OutlinedTextField(
                     value = stepsText,
                     onValueChange = { stepsText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("今日步数") },
+                    label = { Text(stringResource(R.string.activity_field_steps)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     shape = RoundedCornerShape(14.dp),
@@ -261,7 +255,7 @@ fun ActivityEditDialog(
                     OutlinedTextField(
                         value = sleepText,
                         onValueChange = { sleepText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                        label = { Text("睡眠 (小时)") },
+                        label = { Text(stringResource(R.string.activity_field_sleep)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         shape = RoundedCornerShape(14.dp),
@@ -270,7 +264,7 @@ fun ActivityEditDialog(
                     OutlinedTextField(
                         value = rhrText,
                         onValueChange = { rhrText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("静息心率 (bpm)") },
+                        label = { Text(stringResource(R.string.activity_field_rhr)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(14.dp),
@@ -292,7 +286,7 @@ fun ActivityEditDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("一键读取模拟活动数据")
+                    Text(stringResource(R.string.activity_btn_simulate))
                 }
             }
         },
@@ -307,12 +301,12 @@ fun ActivityEditDialog(
                 },
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("保存")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -322,7 +316,7 @@ fun ActivityEditDialog(
 fun FoodEntryEditDialog(
     title: String,
     confirmLabel: String,
-    gramsLabel: String = "基准份量",
+    gramsLabel: String,
     initialName: String = "",
     initialGrams: Double = 100.0,
     initialServingUnit: String = "g",
@@ -350,6 +344,7 @@ fun FoodEntryEditDialog(
         alsoLogToday: Boolean
     ) -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     var name by remember { mutableStateOf(initialName) }
     var servingUnit by remember {
         mutableStateOf(
@@ -409,7 +404,7 @@ fun FoodEntryEditDialog(
                     Text(
                         text = subtitleNote,
                         style = MaterialTheme.typography.labelSmall,
-                        color = HealthPrimary
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -425,8 +420,8 @@ fun FoodEntryEditDialog(
                         name = it
                         showError = false
                     },
-                    label = { Text("食物名称 *") },
-                    placeholder = { Text("例如：低脂纯牛奶 / 燕麦脆") },
+                    label = { Text(stringResource(R.string.food_dialog_name_label)) },
+                    placeholder = { Text(stringResource(R.string.food_dialog_name_placeholder)) },
                     singleLine = true,
                     isError = showError && name.isBlank(),
                     shape = RoundedCornerShape(14.dp),
@@ -461,7 +456,7 @@ fun FoodEntryEditDialog(
                                 }
                             }
                         },
-                        label = { Text("$gramsLabel ($servingUnit)") },
+                        label = { Text(stringResource(R.string.food_dialog_amount_label, gramsLabel, servingUnit)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         shape = RoundedCornerShape(14.dp),
@@ -486,8 +481,15 @@ fun FoodEntryEditDialog(
                                 energyText = it.filter { ch -> ch.isDigit() || ch == '.' }
                                 showError = false
                             },
-                            label = { Text("能量 ($energyUnit) *") },
-                            placeholder = { Text(if (energyUnit == "kJ") "如 1500" else "如 358") },
+                            label = { Text(stringResource(R.string.food_dialog_energy_label, energyUnit)) },
+                            placeholder = {
+                                Text(
+                                    stringResource(
+                                        if (energyUnit == "kJ") R.string.food_dialog_energy_placeholder_kj
+                                        else R.string.food_dialog_energy_placeholder_kcal
+                                    )
+                                )
+                            },
                             singleLine = true,
                             isError = showError && parsedEnergyRaw == null,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -503,24 +505,23 @@ fun FoodEntryEditDialog(
 
                     if (parsedEnergyRaw != null && convertedKcalPreview != null && convertedKjPreview != null) {
                         val conversionText = if (energyUnit == "kJ") {
-                            "换算千卡：≈ $convertedKcalPreview kcal（保存后按 kcal 统一统计）"
+                            stringResource(R.string.food_dialog_kj_to_kcal, convertedKcalPreview)
                         } else {
-                            "参考千焦：≈ $convertedKjPreview kJ（1 kcal = 4.184 kJ）"
+                            stringResource(R.string.food_dialog_kcal_to_kj, convertedKjPreview)
                         }
                         Text(
                             text = conversionText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = IntakeAccent,
+                            color = healthColors.intakeAccent,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(start = 4.dp)
                         )
                     } else {
                         Text(
-                            text = if (energyUnit == "kJ") {
-                                "可直接填国内营养成分表的 kJ 数值，自动按 ÷4.184 折算为 kcal"
-                            } else {
-                                "切换右侧 kcal / kJ 可实时双向换算热量"
-                            },
+                            text = stringResource(
+                                if (energyUnit == "kJ") R.string.food_dialog_kj_hint
+                                else R.string.food_dialog_kcal_hint
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 4.dp)
@@ -529,16 +530,16 @@ fun FoodEntryEditDialog(
                 }
 
                 Text(
-                    text = "三大营养素（g，选填）",
+                    text = stringResource(R.string.food_dialog_macros_optional),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DecimalField("碳水 g", carbsText, { carbsText = it }, Modifier.weight(1f))
-                    DecimalField("蛋白 g", proteinText, { proteinText = it }, Modifier.weight(1f))
-                    DecimalField("脂肪 g", fatText, { fatText = it }, Modifier.weight(1f))
+                    DecimalField(stringResource(R.string.field_carbs_g), carbsText, { carbsText = it }, Modifier.weight(1f))
+                    DecimalField(stringResource(R.string.field_protein_g), proteinText, { proteinText = it }, Modifier.weight(1f))
+                    DecimalField(stringResource(R.string.field_fat_g), fatText, { fatText = it }, Modifier.weight(1f))
                 }
 
                 // Grouped 3-category collapsible full-spectrum nutrients editor
@@ -546,7 +547,7 @@ fun FoodEntryEditDialog(
                     micros = microsState,
                     isEditing = true,
                     initialExpanded = initialExpandMicros,
-                    headerTitle = "完整微量元素与脂肪酸明细（选填）",
+                    headerTitle = stringResource(R.string.full_spectrum_edit_header),
                     onMicrosChange = { microsState = it }
                 )
 
@@ -563,7 +564,7 @@ fun FoodEntryEditDialog(
                             onCheckedChange = { alsoLogToday = it }
                         )
                         Text(
-                            text = "保存的同时直接记入今日饮食",
+                            text = stringResource(R.string.food_dialog_also_log),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -571,7 +572,7 @@ fun FoodEntryEditDialog(
 
                 if (showError) {
                     Text(
-                        text = "请至少填写食物名称和能量数值",
+                        text = stringResource(R.string.food_dialog_error_required),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -611,7 +612,7 @@ fun FoodEntryEditDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -626,7 +627,7 @@ private fun UnitSegmentedSelector(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, HealthOutlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(modifier = Modifier.padding(2.dp)) {
             options.forEach { option ->
@@ -634,13 +635,17 @@ private fun UnitSegmentedSelector(
                 Surface(
                     onClick = { onSelect(option) },
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isSelected) HealthPrimary else Color.Transparent
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
                 ) {
                     Text(
                         text = option,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)
                     )
                 }
@@ -656,6 +661,7 @@ fun PortionLogDialog(
     onDismiss: () -> Unit,
     onConfirm: (actualAmount: Double) -> Unit
 ) {
+    val healthColors = MaterialTheme.healthColors
     val unit = food.servingUnit.ifBlank { "g" }
     val baseAmount = food.servingGrams.coerceAtLeast(0.1)
     var amountText by remember(food.id) { mutableStateOf(formatOneDecimal(baseAmount)) }
@@ -677,7 +683,12 @@ fun PortionLogDialog(
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    text = "标准每份 ${formatOneDecimal(baseAmount)} $unit · ${food.calories} kcal",
+                    text = stringResource(
+                        R.string.portion_dialog_base_info,
+                        formatOneDecimal(baseAmount),
+                        unit,
+                        food.calories
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -686,12 +697,17 @@ fun PortionLogDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "快捷选择份数",
+                    text = stringResource(R.string.portion_dialog_presets_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                val presets = listOf(0.5 to "0.5 份", 1.0 to "1 份", 1.5 to "1.5 份", 2.0 to "2 份")
+                val presets = listOf(
+                    0.5 to stringResource(R.string.portion_preset_half),
+                    1.0 to stringResource(R.string.portion_preset_one),
+                    1.5 to stringResource(R.string.portion_preset_one_half),
+                    2.0 to stringResource(R.string.portion_preset_two)
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     presets.forEach { (mult, label) ->
                         val targetAmount = baseAmount * mult
@@ -708,7 +724,7 @@ fun PortionLogDialog(
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                    label = { Text("自定义分量 ($unit)") },
+                    label = { Text(stringResource(R.string.portion_dialog_custom_amount, unit)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = RoundedCornerShape(14.dp),
@@ -717,7 +733,7 @@ fun PortionLogDialog(
 
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = IntakeSoftBg,
+                    color = healthColors.intakeSoftBg,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -727,15 +743,15 @@ fun PortionLogDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "本次将计入热量",
+                                text = stringResource(R.string.portion_dialog_logged_calories),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = IntakeAccent
+                                color = healthColors.intakeAccent
                             )
                             Text(
-                                text = "$scaledCal kcal",
+                                text = "$scaledCal ${stringResource(R.string.unit_kcal)}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = IntakeAccent
+                                color = healthColors.intakeAccent
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
@@ -744,19 +760,19 @@ fun PortionLogDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "碳水 ${formatOneDecimal(scaledCarbs)}g",
+                                text = stringResource(R.string.portion_pill_carbs, formatOneDecimal(scaledCarbs)),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = CarbsAccent
+                                color = healthColors.carbsAccent
                             )
                             Text(
-                                text = "蛋白 ${formatOneDecimal(scaledProtein)}g",
+                                text = stringResource(R.string.portion_pill_protein, formatOneDecimal(scaledProtein)),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = ProteinAccent
+                                color = healthColors.proteinAccent
                             )
                             Text(
-                                text = "脂肪 ${formatOneDecimal(scaledFat)}g",
+                                text = stringResource(R.string.portion_pill_fat, formatOneDecimal(scaledFat)),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = FatAccent
+                                color = healthColors.fatAccent
                             )
                         }
                     }
@@ -768,12 +784,12 @@ fun PortionLogDialog(
                 onClick = { onConfirm(currentAmount) },
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("记入今日饮食", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.portion_btn_confirm), fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -818,7 +834,7 @@ fun NutritionLabelSourceDialog(
             onImageSelected(context, uri)
             onDismiss()
         } else if (!success) {
-            Toast.makeText(context, "已取消拍照或未获取到照片", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.camera_cancelled_toast), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -828,7 +844,11 @@ fun NutritionLabelSourceDialog(
             pendingCameraUriStr = uri.toString()
             cameraLauncher.launch(uri)
         }.onFailure { err ->
-            Toast.makeText(context, "无法启动相机：${err.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.camera_launch_error, err.message ?: ""),
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
@@ -838,7 +858,7 @@ fun NutritionLabelSourceDialog(
         if (granted) {
             launchCameraSafely()
         } else {
-            Toast.makeText(context, "未授予相机权限，请允许权限或改用相册选图", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.camera_permission_denied), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -847,14 +867,14 @@ fun NutritionLabelSourceDialog(
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = "拍营养成分表建库",
+                text = stringResource(R.string.label_source_title),
                 style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "对准包装背面的营养成分表（Nutrition Facts）拍照或选图，AI 将自动识别 g/ml/oz、kJ/kcal 与全套微量元素并回填建库表单。",
+                    text = stringResource(R.string.label_source_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -880,7 +900,7 @@ fun NutritionLabelSourceDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("直接拍照识别成分表")
+                    Text(stringResource(R.string.label_source_camera))
                 }
 
                 OutlinedButton(
@@ -902,14 +922,14 @@ fun NutritionLabelSourceDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("从相册选择成分表照片")
+                    Text(stringResource(R.string.label_source_gallery))
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -925,18 +945,18 @@ fun LabelScanningLoadingDialog(modelName: String = "gemini-3.8-flash-lite") {
                 CircularProgressIndicator(
                     modifier = Modifier.size(22.dp),
                     strokeWidth = 2.5.dp,
-                    color = HealthPrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "正在识别营养成分表…",
+                    text = stringResource(R.string.label_scanning_title),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
         },
         text = {
             Text(
-                text = "$modelName 正在读取基准份量（g/ml/oz）、能量（kJ/kcal）、三大营养素及微量元素，请稍候。",
+                text = stringResource(R.string.label_scanning_desc, modelName),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
